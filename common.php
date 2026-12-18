@@ -1,0 +1,79 @@
+<?php
+
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
+session_start();
+$_SESSION['mode'] ??= 'buyer';
+$_SESSION['csrf'] ??= bin2hex(random_bytes(32));
+
+const PAYMENT_METHODS = ['bKash', 'Nagad', 'Rocket', 'Card', 'Bank transfer'];
+const PAYMENT_STATUSES = ['Pending', 'Paid', 'Failed'];
+const DELIVERY_STATUSES = ['Pending dispatch', 'In transit', 'Delivered'];
+const INSPECTION_RESULTS = ['Passed', 'Failed', 'Needs review'];
+const AUTHENTICITY_STATUSES = ['Verified', 'Unverified', 'Counterfeit'];
+
+function query(PDO $pdo, string $sql, array $parameters = []): PDOStatement
+{
+    $statement = $pdo->prepare($sql);
+    $statement->execute($parameters);
+    return $statement;
+}
+
+function h($value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
+
+function money($value): string
+{
+    return '৳' . number_format((float) $value, 2);
+}
+
+function csrf_field(): void
+{
+    echo '<input type="hidden" name="csrf" value="' . h($_SESSION['csrf']) . '">';
+}
+
+function options(array $values, string $current = ''): void
+{
+    foreach ($values as $value) {
+        $selected = $value === $current ? ' selected' : '';
+        echo '<option value="' . h($value) . '"' . $selected . '>' . h($value) . '</option>';
+    }
+}
+
+function positive_integer($value): int
+{
+    $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 4294967295]]);
+    if ($number === false) {
+        throw new DomainException('Enter a positive whole number.');
+    }
+    return $number;
+}
+
+function input(string $name, int $maxLength, bool $required = true): string
+{
+    $value = $_POST[$name] ?? '';
+    $value = is_string($value) ? trim($value) : '';
+    if (($required && $value === '') || mb_strlen($value) > $maxLength) {
+        throw new DomainException('Check the required fields and their lengths.');
+    }
+    return $value;
+}
+
+function choice(string $name, array $allowed): string
+{
+    $value = input($name, 60);
+    if (!in_array($value, $allowed, true)) {
+        throw new DomainException('Choose one of the listed options.');
+    }
+    return $value;
+}
+
+function redirect_to(string $route, string $message = '', bool $error = false): void
+{
+    if ($message !== '') {
+        $_SESSION['notice'] = ['message' => $message, 'error' => $error];
+    }
+    header('Location: index.php' . $route, true, 303);
+    exit;
+}
