@@ -2,6 +2,8 @@
 
 This guide covers the database for all nine CSE370 features. Run the examples in **phpMyAdmin → veriscan_demo → SQL**.
 
+Use [demo-queries.sql](demo-queries.sql) for the presentation. Each numbered section includes its own setup so you can copy and run it by itself.
+
 ## Database setup
 
 For a fresh installation, import [schema.sql](schema.sql) first to create the tables, then [seed.sql](seed.sql) to add the sample rows. If the database already has the demo data, start with the examples below.
