@@ -13,6 +13,8 @@ Use **Switch to staff** and **Switch to buyer** during the presentation. These b
 
 ## Nine-feature walkthrough
 
+For the class demo of **product details, checkout, and order tracking**, open the [rehearsal sheet for features 2, 5, and 6](VeriScan-Demo-Features-2-5-6.md). It has the click steps and ready-to-run phpMyAdmin queries.
+
 For the exact SQL locations, the reason behind each query, and a short checkout explanation, open the [CSE370 SQL presentation notes](SQL-WALKTHROUGH.md).
 
 | Feature | What to show | SQL in the code |
