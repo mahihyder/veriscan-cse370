@@ -1,50 +1,263 @@
 # VeriScan SQL walkthrough
 
-## Where the SQL lives
+This guide covers the database for all nine CSE370 features. Run the examples in **phpMyAdmin → veriscan_demo → SQL**.
 
-| File | What to show |
-| --- | --- |
-| [`schema.sql`](schema.sql) | DDL. `CREATE TABLE` and `ALTER TABLE` define the structure. This is where the primary keys, foreign keys, and constraints live. |
-| [`seed.sql`](seed.sql) | Sample data. `INSERT` adds the demo users, categories, products, and staff so the screens have data to work with. |
-| [`common.php`](common.php#L14-L19) | The `query()` function prepares the SQL and passes the values for each `?` separately. |
-| [`buyer-actions.php`](buyer-actions.php) and [`staff-actions.php`](staff-actions.php) | The SQL that changes data when someone submits a form. |
-| [`views/`](views/) | The `SELECT` queries that read data for the pages. |
+## Database setup
 
-## Explain the nine features
+For a fresh installation, import [schema.sql](schema.sql) first to create the tables, then [seed.sql](seed.sql) to add the sample rows. If the database already has the demo data, start with the examples below.
 
-| Feature | Where to open the code | Why the query is written this way |
-| --- | --- | --- |
-| 1. Category filtering | [`views/browse.php`](views/browse.php#L2-L9) | Each product stores a category ID. `JOIN` finds the category name once in `categories`, and `WHERE` filters active listings by the selected ID. The zero option means all categories. |
-| 2. Product details | [`views/product.php`](views/product.php#L2-L4) | `WHERE p.product_id = ?` selects the exact product because the ID is a primary key. Two products could have similar names and still be different rows. |
-| 3. Add to cart | [`buyer-actions.php`](buyer-actions.php#L55-L73), [`schema.sql`](schema.sql#L78-L87) | `INSERT ... ON DUPLICATE KEY UPDATE` creates a cart row or updates its quantity. The pair `(buyer_id, product_id)` is unique, so each buyer has one row per product. Both IDs are foreign keys. |
-| 4. Update or remove from cart | [`buyer-actions.php`](buyer-actions.php#L47-L73), [`views/cart.php`](views/cart.php#L2-L14) | `UPDATE` changes quantity, and `DELETE` removes the cart row. Both use the buyer ID and product ID in `WHERE`. A `JOIN` gets the current product prices, and `SUM(quantity * price)` gives the total. |
-| 5. Place an order | [`buyer-actions.php`](buyer-actions.php#L8-L44), [`actions.php`](actions.php#L23-L37) | Checkout groups the stock update, order insert, order-item inserts, and cart removal in one transaction. If a required write fails, `ROLLBACK` reverses the earlier writes. |
-| 6. Track an order | [`views/orders.php`](views/orders.php#L2-L15), [`staff-actions.php`](staff-actions.php#L12-L28) | Staff updates the order and its delivery information by `order_id`. The buyer's `SELECT` also filters by `buyer_id`, so the page only displays orders for the active demo buyer. |
-| 7. Manage payment | [`staff-actions.php`](staff-actions.php#L31-L39), [`schema.sql`](schema.sql#L89-L105) | The demo stores one current payment record with the order, following the EER's payment attributes. `UPDATE` saves method, status, reference, and update time. The order total supplies the amount, and a paid order requires a sample reference. |
-| 8. Inspect products | [`staff-actions.php`](staff-actions.php#L41-L62), [`views/inspections.php`](views/inspections.php#L2-L5) | `INSERT` makes a new inspection so a product can have a history. `UPDATE` edits one inspection by its ID. `JOIN` follows the product and staff foreign keys to display their names. |
-| 9. Manage staff | [`staff-actions.php`](staff-actions.php#L64-L77), [`schema.sql`](schema.sql#L59-L64) | `UPDATE ... WHERE staff_id = ?` targets one staff record even when the name or email changes. `UNIQUE` prevents two staff members from having the same email. |
-
-## Explain checkout in about a minute
-
-1. “The cart temporarily stores what the buyer wants. At checkout, SQL joins `cart_items` with `products` and calculates `SUM(quantity * price)`.”
-2. “I put the address, total, and statuses in `orders`. I put each product and quantity in `order_items`. This represents a one-to-many relationship. One order can hold several item rows, and each item row points to its order through `order_id`.”
-3. “I save the unit price on the order item because the product's listed price can change later. The order still needs the price the buyer agreed to at checkout.”
-4. “I check available stock in the `UPDATE` itself. If it finds insufficient stock, the transaction rolls back. If everything succeeds, `COMMIT` saves the order, the stock changes, and the cart removal together.”
-
-## Two quick questions from the EER
-
-- **Why does `products` have `stock_quantity`?** The original diagram models an individual product sale. The cart feature asks the buyer to change quantity, so I used one product row for a listing with several units. The listing can appear in several orders, with quantity stored on each order item.
-- **Why are there separate `buyers` and `sellers` tables?** The revised EER uses overlapping specialization. Both tables use `user_id` as their primary key and as a foreign key to `users`. The same user can appear in both and keep one name and email in `users`.
-
-## Show a real result in phpMyAdmin
-
-After placing a demo order, open the `veriscan_demo` database in phpMyAdmin, select the **SQL** tab, and run this read-only query. It shows the newest orders first. Find your order number and point out the stored quantity and unit price.
+For each feature, paste **this setup block and the feature’s block into the same SQL submission**. The variables find the sample IDs from the data, so the queries work even if the IDs differ between installations.
 
 ```sql
-SELECT o.order_id, p.title, oi.quantity, oi.unit_price,
-       oi.quantity * oi.unit_price AS line_total
+USE veriscan_demo;
+
+SET @buyer_id = (
+    SELECT b.user_id FROM buyers AS b
+    JOIN users AS u ON u.user_id = b.user_id
+    WHERE u.email = 'buyer@veriscan.test'
+);
+SET @product_id = (
+    SELECT product_id FROM products
+    WHERE title = 'Database Systems Textbook'
+    ORDER BY product_id LIMIT 1
+);
+SET @order_id = (
+    SELECT MAX(order_id) FROM orders WHERE buyer_id = @buyer_id
+);
+SET @staff_id = 1;
+```
+
+Features 6 and 7 need an existing order for the demo buyer. Use the saved rehearsal order or place one through the demo first. Examples with writes end in `ROLLBACK` so you can see their results inside the transaction and keep the saved rehearsal data. Rolled-back inserts can leave gaps in auto-generated IDs.
+
+## Tables and relationships to explain
+
+| Tables | Database design |
+| --- | --- |
+| `users`, `buyers`, `sellers`, `user_addresses` | Buyer and seller share the user key. The same user can appear in both subtype tables. The address table uses the composite primary key `(user_id, street, zip)` because one user can have multiple addresses. |
+| `categories`, `products` | One category can have many products. A product has foreign keys to its category and seller. `stock_quantity` lets one listing represent multiple units. |
+| `cart_items` | The buyer and product IDs are foreign keys. `UNIQUE (buyer_id, product_id)` keeps one row per product per buyer. `CHECK (quantity > 0)` requires a positive quantity. |
+| `orders`, `order_items` | One order can have many item rows. Delivery and payment details belong to the order. Each item stores its own quantity and checkout unit price. |
+| `staff`, `inspections` | An inspection points to one product and one staff member. A product can have an inspection history. Staff email is unique. |
+
+## 1. Filter by category
+
+```sql
+SELECT p.product_id, p.title, p.price, c.name AS category
+FROM products AS p
+JOIN categories AS c ON c.category_id = p.category_id
+WHERE c.name = 'Books' AND p.listing_status = 'Active'
+ORDER BY p.title;
+```
+
+`JOIN` follows the foreign key to get the category name. `WHERE` keeps active books. `ORDER BY` sorts the result by title.
+
+## 2. View product details
+
+```sql
+SELECT title, description, price
+FROM products
+WHERE product_id = @product_id AND listing_status = 'Active';
+```
+
+`SELECT` chooses the columns. `WHERE` chooses the row by its primary key. The textbook should show a unit price of **৳950.00**.
+
+## 3. Add a product to the cart
+
+```sql
+START TRANSACTION;
+
+INSERT INTO cart_items (buyer_id, product_id, quantity)
+VALUES (@buyer_id, @product_id, 1)
+ON DUPLICATE KEY UPDATE quantity = quantity + 1;
+
+SELECT buyer_id, product_id, quantity
+FROM cart_items
+WHERE buyer_id = @buyer_id AND product_id = @product_id;
+
+ROLLBACK;
+```
+
+`INSERT` creates the cart row. If that buyer already has the product in their cart, the unique buyer–product pair triggers the update and adds one unit. This example assumes at least one more unit is available. The stock check at checkout is demonstrated in feature 5.
+
+## 4. Change quantity or remove a product
+
+```sql
+START TRANSACTION;
+
+INSERT INTO cart_items (buyer_id, product_id, quantity)
+VALUES (@buyer_id, @product_id, 1)
+ON DUPLICATE KEY UPDATE quantity = 1;
+
+UPDATE cart_items
+SET quantity = 2
+WHERE buyer_id = @buyer_id AND product_id = @product_id;
+
+SELECT ci.quantity, p.price, ci.quantity * p.price AS line_total
+FROM cart_items AS ci
+JOIN products AS p ON p.product_id = ci.product_id
+WHERE ci.buyer_id = @buyer_id AND ci.product_id = @product_id;
+
+DELETE FROM cart_items
+WHERE buyer_id = @buyer_id AND product_id = @product_id;
+
+SELECT COUNT(*) AS matching_cart_rows
+FROM cart_items
+WHERE buyer_id = @buyer_id AND product_id = @product_id;
+
+ROLLBACK;
+```
+
+The first statement prepares a sample cart row. `UPDATE` changes the quantity to two. The price join shows a line total of **৳1,900.00**. After `DELETE`, the count is zero for that buyer and product.
+
+## 5. Place an order
+
+This SQL rehearsal uses two textbooks. Start with an empty cart if you want the total to be exactly **৳1,900.00**. The transaction includes any other products already in that buyer’s cart.
+
+```sql
+START TRANSACTION;
+
+SELECT user_id FROM buyers
+WHERE user_id = @buyer_id
+FOR UPDATE;
+
+INSERT INTO cart_items (buyer_id, product_id, quantity)
+VALUES (@buyer_id, @product_id, 2)
+ON DUPLICATE KEY UPDATE quantity = 2;
+
+SELECT p.product_id, ci.quantity, p.stock_quantity
+FROM cart_items AS ci
+JOIN products AS p ON p.product_id = ci.product_id
+WHERE ci.buyer_id = @buyer_id
+ORDER BY p.product_id
+FOR UPDATE;
+
+INSERT INTO orders (buyer_id, delivery_address, payment_method, total_amount)
+SELECT @buyer_id, 'Sample delivery address, Dhaka', 'bKash',
+       SUM(ci.quantity * p.price)
+FROM cart_items AS ci
+JOIN products AS p ON p.product_id = ci.product_id
+WHERE ci.buyer_id = @buyer_id
+HAVING COUNT(*) > 0
+   AND MIN(p.listing_status = 'Active' AND p.stock_quantity >= ci.quantity) = 1;
+
+SET @new_order_id = IF(ROW_COUNT() = 1, LAST_INSERT_ID(), NULL);
+
+INSERT INTO order_items (order_id, product_id, quantity, unit_price, sold_date)
+SELECT @new_order_id, ci.product_id, ci.quantity, p.price, CURRENT_DATE
+FROM cart_items AS ci
+JOIN products AS p ON p.product_id = ci.product_id
+WHERE ci.buyer_id = @buyer_id AND @new_order_id IS NOT NULL;
+
+UPDATE products AS p
+JOIN cart_items AS ci ON ci.product_id = p.product_id
+SET p.stock_quantity = p.stock_quantity - ci.quantity
+WHERE ci.buyer_id = @buyer_id AND @new_order_id IS NOT NULL;
+
+DELETE FROM cart_items
+WHERE buyer_id = @buyer_id AND @new_order_id IS NOT NULL;
+
+SELECT o.order_id, o.total_amount, o.payment_status,
+       p.title, oi.quantity, oi.unit_price, p.stock_quantity AS stock_after
 FROM orders AS o
 JOIN order_items AS oi ON oi.order_id = o.order_id
 JOIN products AS p ON p.product_id = oi.product_id
-ORDER BY o.order_id DESC, oi.order_item_id;
+WHERE o.order_id = @new_order_id;
+
+ROLLBACK;
 ```
+
+- `FOR UPDATE` locks the buyer row and the selected cart and product rows during checkout so stock checks and writes use a consistent set of rows.
+- `SUM(quantity * price)` calculates the order total. `HAVING` requires a nonempty cart and checks that every listing is active and has enough stock. If the order insert finds a stock shortfall, there is no new order ID, so the later writes are skipped.
+- `LAST_INSERT_ID()` gets the new order’s key after a successful insert. The item rows reference it and save the unit price at checkout. Later listing price changes leave that saved amount accurate.
+- The stock update and cart removal complete the checkout. A real checkout uses `COMMIT` after every step succeeds and rolls back if a step fails. The example rolls back after showing the result.
+
+## 6. Track an order
+
+```sql
+START TRANSACTION;
+
+UPDATE orders
+SET delivery_status = 'In transit',
+    order_status = 'Processing',
+    tracking_number = CONCAT('SQL-DEMO-', order_id),
+    delivery_person_name = 'Demo Courier',
+    delivery_person_phone = '01700000003'
+WHERE order_id = @order_id;
+
+SELECT order_id, order_status, delivery_status, tracking_number,
+       delivery_person_name, delivery_person_phone
+FROM orders
+WHERE order_id = @order_id AND buyer_id = @buyer_id;
+
+ROLLBACK;
+```
+
+`UPDATE` changes one order by its primary key. The buyer’s `SELECT` also checks `buyer_id` so it only returns that buyer’s order.
+
+## 7. Record payment details and status
+
+```sql
+START TRANSACTION;
+
+UPDATE orders
+SET payment_method = 'bKash',
+    payment_status = 'Paid',
+    payment_reference = CONCAT('DEMO-PAY-', order_id),
+    payment_updated_at = CURRENT_TIMESTAMP
+WHERE order_id = @order_id;
+
+SELECT order_id, total_amount, payment_method, payment_status,
+       payment_reference, payment_updated_at
+FROM orders
+WHERE order_id = @order_id;
+
+ROLLBACK;
+```
+
+One order keeps one current payment record. `SET` assigns the method, status, reference, and time. The amount is already stored as `total_amount`. The values represent a sample payment record.
+
+## 8. Record and update a product inspection
+
+```sql
+START TRANSACTION;
+
+INSERT INTO inspections
+    (product_id, staff_id, inspection_date, result, authenticity_status, remarks)
+VALUES
+    (@product_id, @staff_id, CURRENT_DATE, 'Needs review', 'Unverified', 'Sample inspection');
+
+SET @inspection_id = LAST_INSERT_ID();
+
+UPDATE inspections
+SET result = 'Passed', authenticity_status = 'Verified'
+WHERE inspection_id = @inspection_id;
+
+SELECT i.inspection_id, p.title, s.name AS inspector,
+       i.result, i.authenticity_status
+FROM inspections AS i
+JOIN products AS p ON p.product_id = i.product_id
+JOIN staff AS s ON s.staff_id = i.staff_id
+WHERE i.inspection_id = @inspection_id;
+
+ROLLBACK;
+```
+
+`INSERT` records a new inspection with product and staff foreign keys. `UPDATE` uses the inspection ID to edit one row. The two joins retrieve the product and staff names from their own tables.
+
+## 9. Update staff information
+
+```sql
+START TRANSACTION;
+
+UPDATE staff
+SET role = 'Operations Supervisor'
+WHERE staff_id = @staff_id;
+
+SELECT staff_id, name, email, role
+FROM staff
+WHERE staff_id = @staff_id;
+
+ROLLBACK;
+```
+
+`WHERE staff_id` selects one staff member. The role can change while the primary key stays stable. The same pattern applies to name and email changes, with the unique email constraint preventing duplicates.
