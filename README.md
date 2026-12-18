@@ -13,7 +13,7 @@ Use **Switch to staff** and **Switch to buyer** during the presentation. These b
 
 ## Nine-feature walkthrough
 
-For the class demo of **product details, checkout, and order tracking**, open the [rehearsal sheet for features 2, 5, and 6](VeriScan-Demo-Features-2-5-6.md). It has the click steps and ready-to-run phpMyAdmin queries.
+For the class demo of **category filtering, product details, and adding to the cart**, open the [rehearsal sheet for features 1, 2, and 3](VeriScan-Demo-Features-1-2-3.md). It has the click steps and ready-to-run phpMyAdmin queries.
 
 For the tables, relationships, and phpMyAdmin queries for all nine features, open the [database-only SQL walkthrough](SQL-WALKTHROUGH.md).
 

@@ -1,5 +1,7 @@
 # VeriScan demo for features 2, 5, and 6
 
+The current class demo uses [features 1, 2, and 3](VeriScan-Demo-Features-1-2-3.md).
+
 ## Before class
 
 1. Open **XAMPP Control Panel**. Start **Apache** and **MySQL** if either is stopped. Both should be green.
