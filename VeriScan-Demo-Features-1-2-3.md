@@ -6,6 +6,8 @@
 2. Open [VeriScan](http://localhost/veriscan/) and [phpMyAdmin](http://localhost/phpmyadmin/) in separate Chrome tabs.
 3. In phpMyAdmin, choose **`veriscan_demo` → SQL**. Paste one query at a time and click **Go**. The three queries below read the results of your clicks.
 
+Keep the [original VeriScan SQL for features 1, 2, and 3](original-queries-features-1-2-3.sql) open on GitHub to show the statements the website runs.
+
 ## Feature 1 · Category filtering
 
 **Click.** In Buyer view, open **Browse**, select **Books**, and click **Filter**. Point to **Database Systems Textbook** and **SQL Practice Workbook**.
