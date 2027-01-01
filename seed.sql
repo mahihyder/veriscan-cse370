@@ -35,7 +35,7 @@ WHERE NOT EXISTS (
     SELECT 1 FROM products p WHERE p.seller_id = @seller AND p.title = sample.title
 );
 
--- The local demo uses staff ID 1 as its signed-in staff identity.
+-- Sample staff for SQL exercises. Account access requires a staff_accounts row.
 INSERT IGNORE INTO staff (staff_id, name, email, role) VALUES
     (1, 'Nadia Rahman', 'nadia@veriscan.test', 'Inspector'),
     (2, 'Arif Hasan', 'arif@veriscan.test', 'Operations');

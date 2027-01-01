@@ -4,54 +4,87 @@ if (widget) {
     const messages = widget.querySelector('.chat-messages');
     const status = widget.querySelector('.chat-status');
     const form = widget.querySelector('.chat-form');
+    const input = form?.querySelector('textarea');
+    const sendButton = form?.querySelector('button');
+    const quickReplies = widget.querySelector('.chat-quick-replies');
     let lastId = 0;
-    let updating = false;
     let lastDay = '';
+    let updating = false;
+
+    async function requestJson(url, options, fallbackMessage) {
+        const response = await fetch(url, options);
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || fallbackMessage);
+        }
+        return data;
+    }
+
+    function appendMessage(message) {
+        const dateTime = message.sent_at.replace(' ', 'T');
+        const date = new Date(dateTime);
+        const validDate = !Number.isNaN(date.getTime());
+        const day = message.sent_at.slice(0, 10);
+        const mine = String(message.sender_id) === widget.dataset.user;
+
+        if (day !== lastDay) {
+            const divider = document.createElement('div');
+            divider.className = 'chat-day';
+            divider.textContent = validDate
+                ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+                : day;
+            messages.append(divider);
+            lastDay = day;
+        }
+
+        const bubble = document.createElement('article');
+        bubble.className = 'chat-bubble' + (mine ? ' mine' : '');
+
+        const sender = document.createElement('small');
+        sender.textContent = mine ? 'You' : message.sender_name;
+
+        // Message text is rendered as text, so it cannot become executable HTML.
+        const body = document.createElement('p');
+        body.textContent = message.body;
+
+        const time = document.createElement('time');
+        time.dateTime = dateTime;
+        time.title = message.sent_at;
+        time.textContent = (validDate
+            ? date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+            : message.sent_at) + (mine ? ' · Sent' : '');
+
+        bubble.append(sender, body, time);
+        messages.append(bubble);
+        lastId = Number(message.message_id);
+    }
+
+    function updateConversationState(canSend) {
+        if (form && !canSend) {
+            sendButton.disabled = true;
+            input.disabled = true;
+            quickReplies?.setAttribute('hidden', '');
+            status.textContent = 'This delivery conversation is now read-only.';
+        } else {
+            status.textContent = '';
+        }
+    }
 
     async function updateMessages() {
         if (updating || document.hidden) return;
         updating = true;
+
         try {
-            const response = await fetch('chat.php?order_id=' + widget.dataset.order + '&after=' + lastId, { cache: 'no-store' });
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.error || 'Messages could not be loaded.');
+            const url = 'chat.php?order_id=' + widget.dataset.order + '&after=' + lastId;
+            const data = await requestJson(url, { cache: 'no-store' }, 'Messages could not be loaded.');
             const stayAtBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 60;
-            for (const message of data.messages) {
-                widget.querySelector('.chat-empty')?.remove();
-                const date = new Date(message.sent_at.replace(' ', 'T'));
-                const validDate = !Number.isNaN(date.getTime());
-                const day = message.sent_at.slice(0, 10);
-                if (day !== lastDay) {
-                    const divider = document.createElement('div');
-                    divider.className = 'chat-day';
-                    divider.textContent = validDate ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : day;
-                    messages.append(divider);
-                    lastDay = day;
-                }
-                const bubble = document.createElement('article');
-                bubble.className = 'chat-bubble' + (String(message.sender_id) === widget.dataset.user ? ' mine' : '');
-                const sender = document.createElement('small');
-                const mine = String(message.sender_id) === widget.dataset.user;
-                sender.textContent = mine ? 'You' : message.sender_name;
-                const body = document.createElement('p');
-                body.textContent = message.body;
-                const time = document.createElement('time');
-                time.dateTime = message.sent_at.replace(' ', 'T');
-                time.title = message.sent_at;
-                time.textContent = (validDate ? date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : message.sent_at) + (mine ? ' · Sent' : '');
-                bubble.append(sender, body, time);
-                messages.append(bubble);
-                lastId = Number(message.message_id);
+
+            if (data.messages.length) {
+                messages.querySelector('.chat-empty')?.remove();
+                data.messages.forEach(appendMessage);
             }
             if (stayAtBottom) messages.scrollTop = messages.scrollHeight;
-            if (form && !data.can_send) {
-                form.querySelector('button').disabled = true;
-                form.querySelector('textarea').disabled = true;
-                widget.querySelector('.chat-quick-replies')?.setAttribute('hidden', '');
-                status.textContent = 'This delivery conversation is now read-only.';
-            } else {
-                status.textContent = '';
-            }
+            updateConversationState(data.can_send);
         } catch (error) {
             status.textContent = error.message;
         } finally {
@@ -59,39 +92,43 @@ if (widget) {
         }
     }
 
-    form?.addEventListener('submit', async (event) => {
+    async function sendMessage(event) {
         event.preventDefault();
-        const button = form.querySelector('button');
-        const input = form.querySelector('textarea');
-        if (button.disabled || !input.value.trim()) return;
-        button.disabled = true;
+        if (sendButton.disabled || !input.value.trim()) return;
+        sendButton.disabled = true;
+
         try {
-            const response = await fetch('chat.php', { method: 'POST', body: new FormData(form) });
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.error || 'Message could not be sent.');
+            const data = await requestJson('chat.php', {
+                method: 'POST',
+                body: new FormData(form),
+            }, 'Message could not be sent.');
+
             form.querySelector('[name="message_token"]').value = data.next_token;
             input.value = '';
             await updateMessages();
         } catch (error) {
             status.textContent = error.message;
         } finally {
-            button.disabled = input.disabled;
+            sendButton.disabled = input.disabled;
         }
-    });
+    }
+
+    form?.addEventListener('submit', sendMessage);
     widget.querySelectorAll('.quick-reply').forEach((button) => {
         button.addEventListener('click', () => {
-            const input = form?.querySelector('textarea');
             if (!input || input.disabled) return;
             input.value = button.dataset.message;
             input.focus();
         });
     });
-    form?.querySelector('textarea').addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && window.matchMedia('(min-width: 700px)').matches) {
+    input?.addEventListener('keydown', (event) => {
+        const desktop = window.matchMedia('(min-width: 700px)').matches;
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && desktop) {
             event.preventDefault();
             form.requestSubmit();
         }
     });
+
     updateMessages();
     const timer = setInterval(updateMessages, 5000);
     window.addEventListener('pagehide', () => clearInterval(timer), { once: true });

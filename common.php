@@ -62,6 +62,17 @@ function csrf_field(): void
     echo '<input type="hidden" name="csrf" value="' . h($_SESSION['csrf']) . '">';
 }
 
+// Bind each chat submission to its order and keep a limited retry history.
+function create_chat_token(int $orderId): string
+{
+    $token = bin2hex(random_bytes(16));
+    $_SESSION['chat_tokens'][$token] = $orderId;
+    if (count($_SESSION['chat_tokens']) > 40) {
+        array_shift($_SESSION['chat_tokens']);
+    }
+    return $token;
+}
+
 function options(array $values, string $current = ''): void
 {
     foreach ($values as $value) {

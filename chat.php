@@ -51,10 +51,7 @@ try {
         }
         $pdo->commit();
         // The next request uses a fresh token. Replaying this request remains safe.
-        $nextToken = bin2hex(random_bytes(16));
-        $_SESSION['chat_tokens'][$nextToken] = $orderId;
-        if (count($_SESSION['chat_tokens']) > 40) { array_shift($_SESSION['chat_tokens']); }
-        echo json_encode(['ok' => true, 'next_token' => $nextToken]);
+        echo json_encode(['ok' => true, 'next_token' => create_chat_token($orderId)]);
         exit;
     }
     $after = filter_var($_GET['after'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) ?: 0;
@@ -63,11 +60,15 @@ try {
         WHERE m.order_id = ? AND m.message_id > ? ORDER BY m.message_id LIMIT 100', [$orderId, $after])->fetchAll();
     echo json_encode(['messages' => $messages, 'can_send' => $canSend]);
 } catch (DomainException $exception) {
-    if (isset($pdo) && $pdo->inTransaction()) { $pdo->rollBack(); }
+    if (isset($pdo) && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     http_response_code(403);
     echo json_encode(['error' => $exception->getMessage()]);
 } catch (Throwable $exception) {
-    if (isset($pdo) && $pdo->inTransaction()) { $pdo->rollBack(); }
+    if (isset($pdo) && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     error_log($exception->getMessage());
     http_response_code(503);
     echo json_encode(['error' => 'The conversation could not be updated. Please try again.']);

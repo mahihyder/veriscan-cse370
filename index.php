@@ -35,6 +35,7 @@ if (!is_string($page) || !isset($pages[$page])) {
 }
 $notice = $_SESSION['notice'] ?? null;
 unset($_SESSION['notice']);
+$showDeliveryChat = in_array($page, ['orders', 'deliveries'], true);
 ?>
 <!doctype html>
 <html lang="en">
@@ -44,7 +45,10 @@ unset($_SESSION['notice']);
     <title><?= h($pages[$page]) ?> | VeriScan</title>
     <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
     <script src="app.js?v=<?= filemtime(__DIR__ . '/app.js') ?>" defer></script>
-    <script src="chat.js?v=<?= filemtime(__DIR__ . '/chat.js') ?>" defer></script>
+    <?php if ($showDeliveryChat): ?>
+        <link rel="stylesheet" href="delivery-chat.css?v=<?= filemtime(__DIR__ . '/delivery-chat.css') ?>">
+        <script src="chat.js?v=<?= filemtime(__DIR__ . '/chat.js') ?>" defer></script>
+    <?php endif; ?>
 </head>
 <body>
 <header class="site-header">

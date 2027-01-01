@@ -33,6 +33,20 @@ VeriScan runs with XAMPP Apache, PHP, and MariaDB. The pages use plain HTML and 
 
 Staff access is assigned through `staff_accounts` by the database administrator after an account has been registered. Only assigned accounts see **Staff workspace**. Staff update delivery information and can inspect payment history. Legacy orders without demo attempts retain manual payment editing. The SQL rehearsal sheets use the original sample buyer for classroom practice.
 
+## Code guide
+
+| File or folder | Responsibility |
+| --- | --- |
+| `schema.sql`, `seed.sql`, `migrations/` | Database tables, sample data, and updates for existing installations. |
+| `index.php`, `views/` | Page routing and HTML templates. The view queries stay beside the pages they populate. |
+| `common.php`, `account-functions.php` | Shared validation, escaping, sessions, form tokens, and account helpers. |
+| `buyer-actions.php`, `payment-actions.php`, `staff-actions.php` | Form processing and the SQL that changes data. |
+| `chat.php`, `chat.js` | Authorized message queries, sending, polling, and message rendering. |
+| `style.css`, `delivery-chat.css`, `auth.css` | Marketplace, delivery conversation, and account styling. Chat assets load on order and delivery pages. |
+| `SQL-WALKTHROUGH.md`, `demo-queries.sql` | Database explanations and feature queries for the class presentation. |
+
+The project uses plain PHP and prepared SQL statements. Database changes that belong together use a transaction. CSS is kept readable, and chat JavaScript separates requesting, rendering, and sending messages. `.editorconfig` records the formatting conventions for compatible editors.
+
 ## Nine-feature walkthrough
 
 For the class demo of **category filtering, product details, and adding to the cart**, open the [rehearsal sheet for features 1, 2, and 3](VeriScan-Demo-Features-1-2-3.md). It has the click steps and ready-to-run phpMyAdmin queries.
