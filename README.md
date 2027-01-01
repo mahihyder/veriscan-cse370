@@ -7,6 +7,7 @@ A marketplace built with PHP, MariaDB, HTML, CSS, and JavaScript. Runs locally w
 - Gmail-address registration and sign-in with a separate VeriScan password.
 - Product browsing, search, category filtering, and shopping carts.
 - Product star ratings and written reviews from buyers with paid purchases.
+- Catalog cards with average ratings, review counts, and quick add-to-cart buttons.
 - Checkout with simulated bKash, Visa, and Mastercard payments.
 - Order tracking, automatic demo-courier assignment, and delivery chat.
 - Authorized staff tools for orders, inspections, and staff records.

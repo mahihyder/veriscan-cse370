@@ -431,3 +431,76 @@ button:disabled { cursor: default; opacity: .6; }
         grid-template-columns: 1fr;
     }
 }
+
+/* Catalog reviews and quick purchase action. */
+.card-rating {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-height: 24px;
+    margin: 0 0 12px;
+    text-decoration: none;
+}
+.card-stars {
+    color: #b26b28;
+    font-size: 16px;
+    letter-spacing: 1px;
+}
+.card-average {
+    font-size: 11px;
+    font-weight: 600;
+    color: #53684f;
+}
+.card-review-count {
+    color: #78887c;
+    font-size: 11px;
+}
+.card-rating:hover .card-review-count {
+    text-decoration: underline;
+}
+.card-cart-form {
+    margin: 0;
+}
+.card-cart-button {
+    display: block;
+    width: 100%;
+    text-align: center;
+    margin-top: 14px;
+    padding: 10px 12px;
+    border: 1px solid #b95721;
+    border-radius: 7px;
+    background: #b95721;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 550;
+    text-decoration: none;
+}
+.card-cart-button:hover {
+    background: #974417;
+    border-color: #974417;
+}
+.card-cart-button:disabled {
+    background: #eff1eb;
+    border-color: #dfe4da;
+    color: #7e8978;
+    opacity: 1;
+}
+@media (max-width: 600px) {
+    .card-rating {
+        column-gap: 5px;
+        min-height: 39px;
+        align-content: start;
+    }
+    .card-review-count {
+        flex-basis: 100%;
+        font-size: 10px;
+    }
+    .card-stars {
+        font-size: 14px;
+    }
+    .card-cart-button {
+        padding-inline: 6px;
+        font-size: 11px;
+    }
+}
