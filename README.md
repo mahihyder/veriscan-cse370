@@ -1,4 +1,8 @@
-# VeriScan · CSE370 marketplace demo
+# VeriScan marketplace
+
+Create an account with a Gmail address and a new VeriScan password at `auth.php?mode=signup`. Returning users sign in at `auth.php`. Registration uses password hashing and creates the account and buyer record in one transaction. Each account has its own cart and order history. Email ownership verification and password recovery are future account features.
+
+For an existing installation, import `migrations/002-accounts.sql` once before using the account screens. For a new installation, `schema.sql` includes the account tables and columns. Existing demo records keep their IDs.
 
 VeriScan runs with XAMPP Apache, PHP, and MariaDB. The pages use plain HTML and CSS. JavaScript previews the cart line total while a quantity is being edited. PHP validates the submitted value, and SQL calculates the actual order total.
 
@@ -9,7 +13,7 @@ VeriScan runs with XAMPP Apache, PHP, and MariaDB. The pages use plain HTML and 
 3. Open [phpMyAdmin](http://localhost/phpmyadmin/). Import `schema.sql` first, then import `seed.sql`. The scripts use `veriscan_demo` and provide six sample products, a buyer, a seller, and two staff members.
 4. Open [the VeriScan demo](http://localhost/veriscan/). If your XAMPP MySQL settings differ from the defaults, edit `database.php`.
 
-Use **Switch to staff** and **Switch to buyer** during the presentation. These buttons select local demo identities. Payment records and delivery updates use sample values entered in the staff view.
+Staff access is assigned through `staff_accounts` by the database administrator after an account has been registered. Only assigned accounts see **Staff workspace**. Payment records and delivery updates use sample values entered in that workspace. The SQL rehearsal sheets use the original sample buyer for classroom practice.
 
 ## Nine-feature walkthrough
 

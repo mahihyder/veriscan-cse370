@@ -1,7 +1,23 @@
 <?php
 
-session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
+ini_set('session.use_strict_mode', '1');
+session_name('VERISCANSESSION');
+session_set_cookie_params([
+    'httponly' => true,
+    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    'samesite' => 'Lax',
+    'path' => rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\') . '/',
+]);
 session_start();
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+header('Cache-Control: no-store');
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'self'; frame-ancestors 'none'; object-src 'none'");
+if (isset($_SESSION['last_active']) && time() - $_SESSION['last_active'] > 28800) {
+    $_SESSION = [];
+    session_regenerate_id(true);
+}
+$_SESSION['last_active'] = time();
 $_SESSION['mode'] ??= 'buyer';
 $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
 

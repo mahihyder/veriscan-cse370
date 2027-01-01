@@ -12,7 +12,9 @@ $product = query($pdo, "SELECT p.product_id, p.title, p.description, p.price, p.
         <h1><?= h($product['title']) ?></h1>
         <p><?= h($product['description'] ?? 'No description available.') ?></p>
         <p class="price"><?= money($product['price']) ?></p>
-        <?php if ($product['stock_quantity'] > 0): ?>
+        <?php if ($product['stock_quantity'] > 0 && !$currentUser): ?>
+            <a class="nav-signup" href="auth.php">Sign in to add to cart <span aria-hidden="true">↗</span></a>
+        <?php elseif ($product['stock_quantity'] > 0): ?>
             <form method="post" action="index.php" class="inline-form">
                 <?php csrf_field(); ?>
                 <input type="hidden" name="action" value="cart_add">

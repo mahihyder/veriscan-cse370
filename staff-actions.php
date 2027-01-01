@@ -56,7 +56,7 @@ switch ($action) {
         if (!query($pdo, 'SELECT 1 FROM products WHERE product_id = ?', [$productId])->fetchColumn()) {
             throw new DomainException('Choose an existing product.');
         }
-        $demoStaffId = 1;
+        $demoStaffId = (int) $currentUser['staff_id'];
         query($pdo, 'INSERT INTO inspections (product_id, staff_id, inspection_date, result, authenticity_status, remarks)
             VALUES (?, ?, CURRENT_DATE, ?, ?, ?)', [$productId, $demoStaffId, $result, $authenticity, $remarks]);
         redirect_to($returnPage, 'Inspection recorded.');

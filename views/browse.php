@@ -8,8 +8,12 @@ $products = query($pdo, "SELECT p.product_id, p.title, p.price, p.stock_quantity
     WHERE p.listing_status = 'Active' AND (? = 0 OR p.category_id = ?)
     ORDER BY p.title", [$category, $category])->fetchAll();
 ?>
+<section class="market-intro">
+    <div><p class="market-eyebrow">THE EVERYDAY, RECONSIDERED</p><h1>Your next great find<br>is already out there.</h1><p>Discover books, tech, and pieces for your space.<br>Give something good a second chapter.</p></div>
+    <a class="intro-link" href="<?= $currentUser ? 'index.php?page=cart' : 'auth.php?mode=signup' ?>"><?= $currentUser ? 'Open your cart →' : 'Make yourself at home ↗' ?></a>
+</section>
 <div class="page-heading">
-    <h1>Browse products</h1>
+    <h2>Explore the marketplace</h2>
     <form class="inline-form" method="get" action="index.php">
         <input type="hidden" name="page" value="browse">
         <label for="category">Category</label>

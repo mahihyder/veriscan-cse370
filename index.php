@@ -1,21 +1,23 @@
 <?php
 
 require __DIR__ . '/common.php';
+require __DIR__ . '/account-functions.php';
 
 try {
     require __DIR__ . '/database.php';
-    $buyerId = query($pdo, 'SELECT b.user_id FROM buyers b JOIN users u ON u.user_id = b.user_id WHERE u.email = ?',
-        ['buyer@veriscan.test'])->fetchColumn();
-    if (!$buyerId) {
-        throw new RuntimeException('The sample buyer has not been created.');
-    }
+    $currentUser = current_user($pdo);
+    $buyerId = $currentUser['user_id'] ?? null;
 } catch (Throwable $error) {
     error_log($error->getMessage());
     http_response_code(503);
-    exit('VeriScan could not open the demo database. Start XAMPP MySQL and import schema.sql and seed.sql.');
+    exit('VeriScan is temporarily unavailable. Please try again shortly.');
 }
 
-$isStaff = $_SESSION['mode'] === 'staff';
+$isStaff = !empty($currentUser['staff_id']) && $_SESSION['mode'] === 'staff';
+if (!$currentUser && ($_SERVER['REQUEST_METHOD'] === 'POST' || in_array($_GET['page'] ?? '', ['cart', 'orders'], true))) {
+    $_SESSION['after_login'] = 'index.php?page=' . (($_GET['page'] ?? '') === 'orders' ? 'orders' : 'cart');
+    account_redirect('auth.php');
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require __DIR__ . '/actions.php';
 }
@@ -44,20 +46,33 @@ unset($_SESSION['notice']);
 <body>
 <header class="site-header">
     <div class="container header-row">
-        <a class="brand" href="index.php">VeriScan</a>
+        <a class="brand" href="index.php">veriscan<span class="logo-dot">.</span></a>
         <nav aria-label="Main navigation">
             <?php foreach ($pages as $key => $label): ?>
                 <?php if (in_array($key, ['product', 'missing'], true)) { continue; } ?>
                 <a href="index.php?page=<?= h($key) ?>" <?= ($key === $page || ($key === 'browse' && $page === 'product')) ? 'class="current"' : '' ?>><?= h($label) ?></a>
             <?php endforeach; ?>
         </nav>
-        <form method="post" action="index.php" class="mode">
-            <?php csrf_field(); ?>
-            <input type="hidden" name="action" value="switch_mode">
-            <input type="hidden" name="mode" value="<?= $isStaff ? 'buyer' : 'staff' ?>">
-            <small><?= $isStaff ? 'Staff view' : 'Buyer view' ?></small>
-            <button class="secondary" type="submit">Switch to <?= $isStaff ? 'buyer' : 'staff' ?></button>
-        </form>
+        <div class="account-nav">
+            <?php if ($currentUser): ?>
+                <?php if (!empty($currentUser['staff_id'])): ?>
+                    <form method="post" action="index.php">
+                        <?php csrf_field(); ?>
+                        <input type="hidden" name="action" value="switch_mode">
+                        <input type="hidden" name="mode" value="<?= $isStaff ? 'buyer' : 'staff' ?>">
+                        <button class="secondary" type="submit"><?= $isStaff ? 'Marketplace' : 'Staff workspace' ?></button>
+                    </form>
+                <?php endif; ?>
+                <span class="account-name"><?= h($currentUser['name']) ?></span>
+                <form method="post" action="logout.php">
+                    <?php csrf_field(); ?>
+                    <button class="secondary" type="submit">Sign out</button>
+                </form>
+            <?php else: ?>
+                <a class="nav-signin" href="auth.php">Sign in</a>
+                <a class="nav-signup" href="auth.php?mode=signup">Create account <span aria-hidden="true">↗</span></a>
+            <?php endif; ?>
+        </div>
     </div>
 </header>
 <main class="container">
@@ -71,5 +86,6 @@ unset($_SESSION['notice']);
         <?php require __DIR__ . '/views/' . $page . '.php'; ?>
     <?php endif; ?>
 </main>
+<footer class="market-footer container"><a class="brand" href="index.php">veriscan.</a><span>Find something worth keeping.</span></footer>
 </body>
 </html>

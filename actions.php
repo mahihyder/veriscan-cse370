@@ -10,6 +10,9 @@ $returnPage = '';
 try {
     $action = input('action', 30);
     if ($action === 'switch_mode') {
+        if (empty($currentUser['staff_id'])) {
+            throw new DomainException('Staff access is required for this action.');
+        }
         $_SESSION['mode'] = choice('mode', ['buyer', 'staff']);
         session_regenerate_id(true);
         redirect_to('');
