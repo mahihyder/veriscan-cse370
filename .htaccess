@@ -1,6 +1,6 @@
 Require local
 Options -Indexes
 
-<FilesMatch "(^\.|^(account-functions|actions|buyer-actions|common|database|staff-actions)\.php$|\.(sql|md|json|lock|log)$)">
+<FilesMatch "(^\.|^(account-functions|actions|buyer-actions|common|database|payment-actions|staff-actions)\.php$|\.(sql|md|json|lock|log)$)">
     Require all denied
 </FilesMatch>

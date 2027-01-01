@@ -34,8 +34,14 @@ switch ($action) {
         if ($status === 'Paid' && $reference === '') {
             throw new DomainException('Enter a demo transaction reference for a paid order.');
         }
+        $pdo->beginTransaction();
+        query($pdo, 'SELECT order_id FROM orders WHERE order_id = ? FOR UPDATE', [$orderId]);
+        if (query($pdo, 'SELECT 1 FROM payment_attempts WHERE order_id = ? LIMIT 1', [$orderId])->fetchColumn()) {
+            throw new DomainException('This order has a recorded demo payment. View its payment history for the saved result.');
+        }
         query($pdo, 'UPDATE orders SET payment_method = ?, payment_status = ?, payment_reference = ?,
             payment_updated_at = CURRENT_TIMESTAMP WHERE order_id = ?', [$method, $status, $reference ?: null, $orderId]);
+        $pdo->commit();
         redirect_to($returnPage, 'Payment record updated.');
 
     case 'inspection_save':

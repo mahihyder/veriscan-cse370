@@ -21,11 +21,24 @@ $_SESSION['last_active'] = time();
 $_SESSION['mode'] ??= 'buyer';
 $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
 
-const PAYMENT_METHODS = ['bKash', 'Nagad', 'Rocket', 'Card', 'Bank transfer'];
+const PAYMENT_METHODS = ['bKash', 'Visa', 'Mastercard'];
 const PAYMENT_STATUSES = ['Pending', 'Paid', 'Failed'];
 const DELIVERY_STATUSES = ['Pending dispatch', 'In transit', 'Delivered'];
 const INSPECTION_RESULTS = ['Passed', 'Failed', 'Needs review'];
 const AUTHENTICITY_STATUSES = ['Verified', 'Unverified', 'Counterfeit'];
+
+function product_art(string $title): string
+{
+    $art = [
+        'Wireless Headphones' => 'headphones',
+        '64 GB USB Drive' => 'usb',
+        'Database Systems Textbook' => 'textbook',
+        'SQL Practice Workbook' => 'workbook',
+        'LED Desk Lamp' => 'lamp',
+        'Wooden Book Stand' => 'stand',
+    ];
+    return 'catalog-' . ($art[$title] ?? 'other');
+}
 
 function query(PDO $pdo, string $sql, array $parameters = []): PDOStatement
 {

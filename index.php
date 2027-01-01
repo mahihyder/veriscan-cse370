@@ -7,6 +7,7 @@ try {
     require __DIR__ . '/database.php';
     $currentUser = current_user($pdo);
     $buyerId = $currentUser['user_id'] ?? null;
+    $cartCount = $buyerId ? (int) query($pdo, 'SELECT COALESCE(SUM(quantity), 0) FROM cart_items WHERE buyer_id = ?', [$buyerId])->fetchColumn() : 0;
 } catch (Throwable $error) {
     error_log($error->getMessage());
     http_response_code(503);
@@ -14,8 +15,8 @@ try {
 }
 
 $isStaff = !empty($currentUser['staff_id']) && $_SESSION['mode'] === 'staff';
-if (!$currentUser && ($_SERVER['REQUEST_METHOD'] === 'POST' || in_array($_GET['page'] ?? '', ['cart', 'orders'], true))) {
-    $_SESSION['after_login'] = 'index.php?page=' . (($_GET['page'] ?? '') === 'orders' ? 'orders' : 'cart');
+if (!$currentUser && ($_SERVER['REQUEST_METHOD'] === 'POST' || in_array($_GET['page'] ?? '', ['cart', 'orders', 'payment'], true))) {
+    $_SESSION['after_login'] = 'index.php?page=' . (in_array($_GET['page'] ?? '', ['orders', 'payment'], true) ? 'orders' : 'cart');
     account_redirect('auth.php');
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -25,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $page = $_GET['page'] ?? ($isStaff ? 'orders' : 'browse');
 $pages = $isStaff
     ? ['orders' => 'Orders', 'inspections' => 'Inspections', 'staff' => 'Staff']
-    : ['browse' => 'Browse', 'product' => 'Product details', 'cart' => 'Cart', 'orders' => 'My orders'];
+    : ['browse' => 'Discover', 'product' => 'Product details', 'cart' => 'Cart', 'orders' => 'My orders', 'payment' => 'Demo payment'];
 if (!is_string($page) || !isset($pages[$page])) {
     http_response_code(404);
     $page = 'missing';
@@ -49,8 +50,8 @@ unset($_SESSION['notice']);
         <a class="brand" href="index.php">veriscan<span class="logo-dot">.</span></a>
         <nav aria-label="Main navigation">
             <?php foreach ($pages as $key => $label): ?>
-                <?php if (in_array($key, ['product', 'missing'], true)) { continue; } ?>
-                <a href="index.php?page=<?= h($key) ?>" <?= ($key === $page || ($key === 'browse' && $page === 'product')) ? 'class="current"' : '' ?>><?= h($label) ?></a>
+                <?php if (in_array($key, ['product', 'missing', 'payment'], true)) { continue; } ?>
+                <a href="index.php?page=<?= h($key) ?>" <?= ($key === $page || ($key === 'browse' && $page === 'product')) ? 'class="current"' : '' ?>><?= h($label) ?><?php if ($key === 'cart' && $cartCount): ?> <span class="cart-count"><?= $cartCount ?></span><?php endif; ?></a>
             <?php endforeach; ?>
         </nav>
         <div class="account-nav">

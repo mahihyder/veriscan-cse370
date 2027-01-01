@@ -17,9 +17,10 @@ $orders = query($pdo, $baseSql . $where . ' ORDER BY o.order_id DESC', $paramete
 <?php if ($orderId): ?>
     <p class="back"><a href="index.php?page=orders">← All orders</a></p>
 <?php endif; ?>
+<p class="market-eyebrow"><?= $isStaff ? 'STAFF WORKSPACE' : 'YOUR FINDS, ALL IN ONE PLACE' ?></p>
 <h1><?= $orderId ? 'Order #' . h($orderId) : ($isStaff ? 'Orders' : 'My orders') ?></h1>
 <?php if (!$orders): ?>
-    <p><?= $orderId ? 'Order unavailable.' : 'No orders have been placed yet.' ?></p>
+    <section class="panel empty-state"><h2><?= $orderId ? 'Order unavailable.' : 'Your next story is waiting.' ?></h2><p><?= $orderId ? 'Choose an order from your history.' : 'Your orders will appear here once you find something you love.' ?></p><a class="nav-signup" href="index.php">Explore the marketplace →</a></section>
 <?php elseif ($orderId): ?>
     <?php $order = $orders[0]; require __DIR__ . '/order-detail.php'; ?>
 <?php else: ?>
@@ -34,7 +35,7 @@ $orders = query($pdo, $baseSql . $where . ' ORDER BY o.order_id DESC', $paramete
                         <?php if ($isStaff): ?><td><?= h($order['buyer']) ?></td><?php endif; ?>
                         <td><?= h($order['order_status']) ?></td>
                         <td><?= h($order['delivery_status']) ?></td>
-                        <td><?= h($order['payment_status']) ?></td>
+                        <td><span class="status-pill <?= strtolower(h($order['payment_status'])) ?>"><?= h($order['payment_status']) ?></span></td>
                         <td class="numeric"><?= money($order['total_amount']) ?></td>
                     </tr>
                 <?php endforeach; ?>

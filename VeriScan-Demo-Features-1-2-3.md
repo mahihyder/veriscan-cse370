@@ -10,7 +10,7 @@ Keep the [original VeriScan SQL for features 1, 2, and 3](original-queries-featu
 
 ## Feature 1 · Category filtering
 
-**Click.** In Buyer view, open **Browse**, select **Books**, and click **Filter**. Point to **Database Systems Textbook** and **SQL Practice Workbook**.
+**Click.** In Buyer view, open **Discover**, select **Books**, and click **Search**. Point to **Database Systems Textbook** and **SQL Practice Workbook**.
 
 ```sql
 SELECT p.title, c.name AS category, p.price

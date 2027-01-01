@@ -2,7 +2,24 @@
 $lines = query($pdo, 'SELECT p.title, oi.quantity, oi.unit_price, oi.quantity * oi.unit_price AS line_total
     FROM order_items oi JOIN products p ON p.product_id = oi.product_id WHERE oi.order_id = ? ORDER BY oi.order_item_id',
     [$order['order_id']])->fetchAll();
+$attempts = query($pdo, 'SELECT method, amount, result, reference, created_at FROM payment_attempts
+    WHERE order_id = ? ORDER BY payment_attempt_id DESC', [$order['order_id']])->fetchAll();
 ?>
+<div class="order-overview panel">
+    <div><p class="market-eyebrow">PLACED <?= h(substr($order['order_date'], 0, 10)) ?></p><p class="overview-total"><?= money($order['total_amount']) ?></p><span class="status-pill <?= strtolower(h($order['payment_status'])) ?>"><?= h($order['payment_status']) ?></span></div>
+    <div class="overview-action">
+        <?php if (!$isStaff && $order['payment_status'] !== 'Paid'): ?>
+            <p>Complete the demo checkout for your saved order.</p><a class="nav-signup" href="index.php?page=payment&amp;id=<?= h($order['order_id']) ?>"><?= $order['payment_status'] === 'Failed' ? 'Try payment again' : 'Complete payment' ?> →</a>
+        <?php elseif ($order['payment_status'] === 'Paid'): ?>
+            <p class="receipt-title"><?= $attempts ? 'Demo payment recorded' : 'Payment recorded' ?></p><p class="muted">Reference <?= h($order['payment_reference'] ?? 'Awaiting reference') ?></p>
+        <?php endif; ?>
+    </div>
+</div>
+<ol class="delivery-steps" aria-label="Order progress">
+    <li class="complete">Order placed</li>
+    <li class="<?= $order['delivery_status'] !== 'Pending dispatch' ? 'complete' : '' ?>">In transit</li>
+    <li class="<?= $order['delivery_status'] === 'Delivered' ? 'complete' : '' ?>">Delivered</li>
+</ol>
 <section class="panel" aria-labelledby="delivery-title">
     <h2 id="delivery-title">Delivery and tracking</h2>
     <dl class="details">
@@ -40,7 +57,7 @@ $lines = query($pdo, 'SELECT p.title, oi.quantity, oi.unit_price, oi.quantity * 
         <div><dt>Amount</dt><dd><?= money($order['total_amount']) ?></dd></div>
         <?php if ($order['payment_updated_at']): ?><div><dt>Last updated</dt><dd><?= h($order['payment_updated_at']) ?></dd></div><?php endif; ?>
     </dl>
-    <?php if ($isStaff): ?>
+    <?php if ($isStaff && !$attempts): ?>
         <details>
             <summary>Edit payment</summary>
             <form method="post" action="index.php">
@@ -55,6 +72,11 @@ $lines = query($pdo, 'SELECT p.title, oi.quantity, oi.unit_price, oi.quantity * 
                 <button type="submit">Save payment</button>
             </form>
         </details>
+    <?php endif; ?>
+    <?php if ($attempts): ?>
+        <details class="payment-history"><summary>Demo payment history</summary><div class="table-wrap"><table><thead><tr><th>When</th><th>Method</th><th>Result</th><th>Reference</th></tr></thead><tbody>
+            <?php foreach ($attempts as $attempt): ?><tr><td><?= h($attempt['created_at']) ?></td><td><?= h($attempt['method']) ?></td><td><span class="status-pill <?= strtolower(h($attempt['result'])) ?>"><?= h($attempt['result']) ?></span></td><td><?= h($attempt['reference']) ?></td></tr><?php endforeach; ?>
+        </tbody></table></div></details>
     <?php endif; ?>
 </section>
 <section class="panel" aria-labelledby="items-title">

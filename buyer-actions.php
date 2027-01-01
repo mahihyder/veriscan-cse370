@@ -1,8 +1,12 @@
 <?php
 
 $returnPage = '?page=cart';
-if (!in_array($action, ['cart_add', 'cart_update', 'cart_remove', 'checkout'], true)) {
+if (!in_array($action, ['cart_add', 'cart_update', 'cart_remove', 'checkout', 'payment_demo'], true)) {
     throw new DomainException('This action is unavailable in buyer view.');
+}
+
+if ($action === 'payment_demo') {
+    require __DIR__ . '/payment-actions.php';
 }
 
 // Serialize changes to the same buyer's cart, including checkout from another tab.
@@ -41,7 +45,7 @@ if ($action === 'checkout') {
         WHERE ci.buyer_id = ?', [$orderId, $buyerId]);
     query($pdo, 'DELETE FROM cart_items WHERE buyer_id = ?', [$buyerId]);
     $pdo->commit();
-    redirect_to('?page=orders&id=' . $orderId, 'Order placed. Your payment status is pending.');
+    redirect_to('?page=payment&id=' . $orderId, 'Your order is saved. Complete your demo payment below.');
 }
 
 $productId = positive_integer($_POST['product_id'] ?? null);
