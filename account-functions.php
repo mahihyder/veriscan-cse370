@@ -17,6 +17,9 @@ function current_user(PDO $pdo): ?array
     if (!$user) {
         unset($_SESSION['user_id']);
     }
+    if (empty($user['staff_id'])) {
+        $_SESSION['mode'] = 'buyer';
+    }
     return $user ?: null;
 }
 
