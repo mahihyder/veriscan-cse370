@@ -14,6 +14,8 @@ For automatic classroom dispatch, the database administrator designates that reg
 
 The buyer opens **My orders → the order → Delivery chat**. The courier signs into their assigned account and opens **Deliveries → the order**. For a local two-person demonstration, use separate browser profiles or an incognito window with the same XAMPP site. Both sides can send messages and see replies through automatic refresh every five seconds. Delivered orders retain the conversation as read-only history. Reassigning the order removes the previous courier’s access.
 
+The delivery conversation includes a partner profile, delivery progress, destination, tracking ID, dated message bubbles, and suggested messages. A suggested message fills the composer for review before sending. On desktop, Enter sends and Shift + Enter inserts a new line. On mobile, use the send button. The presentation takes inspiration from the partner identity and delivery stages described in [Pathao's parcel flow](https://www.pathao.com/np/parcel/), while keeping VeriScan's own branding. Status dots describe the delivery stage. Replies are sent from the assigned courier account.
+
 ## Demo payments
 
 Checkout offers **bKash, Visa, and Mastercard**. After the order is saved, choose **Complete demo payment** to record a successful result, or **Simulate a declined payment** to demonstrate a failed attempt and retry. These are local classroom payments. The pages ask for a payment method and a sample outcome.
