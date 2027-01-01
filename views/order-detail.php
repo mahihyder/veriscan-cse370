@@ -1,4 +1,5 @@
 <?php
+$isDelivery = $isDelivery ?? false;
 $lines = query($pdo, 'SELECT p.title, oi.quantity, oi.unit_price, oi.quantity * oi.unit_price AS line_total
     FROM order_items oi JOIN products p ON p.product_id = oi.product_id WHERE oi.order_id = ? ORDER BY oi.order_item_id',
     [$order['order_id']])->fetchAll();
@@ -8,10 +9,13 @@ $attempts = query($pdo, 'SELECT method, amount, result, reference, created_at FR
 <div class="order-overview panel">
     <div><p class="market-eyebrow">PLACED <?= h(substr($order['order_date'], 0, 10)) ?></p><p class="overview-total"><?= money($order['total_amount']) ?></p><span class="status-pill <?= strtolower(h($order['payment_status'])) ?>"><?= h($order['payment_status']) ?></span></div>
     <div class="overview-action">
-        <?php if (!$isStaff && $order['payment_status'] !== 'Paid'): ?>
+        <?php if (!$isStaff && !$isDelivery && $order['payment_status'] !== 'Paid'): ?>
             <p>Complete the demo checkout for your saved order.</p><a class="nav-signup" href="index.php?page=payment&amp;id=<?= h($order['order_id']) ?>"><?= $order['payment_status'] === 'Failed' ? 'Try payment again' : 'Complete payment' ?> →</a>
         <?php elseif ($order['payment_status'] === 'Paid'): ?>
             <p class="receipt-title"><?= $attempts ? 'Demo payment recorded' : 'Payment recorded' ?></p><p class="muted">Reference <?= h($order['payment_reference'] ?? 'Awaiting reference') ?></p>
+        <?php endif; ?>
+        <?php if (!empty($order['delivery_user_id']) && $order['delivery_status'] === 'In transit' && ((int) $currentUser['user_id'] === (int) $order['buyer_id'] || (int) $currentUser['user_id'] === (int) $order['delivery_user_id'])): ?>
+            <a class="view-cart-button" href="#delivery-chat"><?= $isDelivery ? 'Open delivery chat' : 'Chat with your courier' ?> →</a>
         <?php endif; ?>
     </div>
 </div>
@@ -31,6 +35,7 @@ $attempts = query($pdo, 'SELECT method, amount, result, reference, created_at FR
         <div><dt>Delivery phone</dt><dd><?= h($order['delivery_person_phone'] ?? 'Awaiting assignment') ?></dd></div>
     </dl>
     <?php if ($isStaff): ?>
+        <?php $couriers = query($pdo, 'SELECT user_id, name, email FROM users WHERE password_hash IS NOT NULL AND user_id <> ? ORDER BY name', [$order['buyer_id']])->fetchAll(); ?>
         <details>
             <summary>Edit delivery</summary>
             <form method="post" action="index.php">
@@ -38,6 +43,7 @@ $attempts = query($pdo, 'SELECT method, amount, result, reference, created_at FR
                 <input type="hidden" name="action" value="delivery_save">
                 <input type="hidden" name="order_id" value="<?= h($order['order_id']) ?>">
                 <div class="fields">
+                    <label>Courier account <select name="delivery_user_id"><option value="">Assign an account to enable chat</option><?php foreach ($couriers as $courier): ?><option value="<?= h($courier['user_id']) ?>" <?= (int) ($order['delivery_user_id'] ?? 0) === (int) $courier['user_id'] ? 'selected' : '' ?>><?= h($courier['name']) ?> · <?= h($courier['email']) ?></option><?php endforeach; ?></select></label>
                     <label>Delivery status <select name="delivery_status"><?php options(DELIVERY_STATUSES, $order['delivery_status']); ?></select></label>
                     <label>Tracking number <input name="tracking" maxlength="60" value="<?= h($order['tracking_number']) ?>"></label>
                     <label>Delivery person <input name="delivery_name" maxlength="100" value="<?= h($order['delivery_person_name']) ?>"></label>
@@ -48,6 +54,7 @@ $attempts = query($pdo, 'SELECT method, amount, result, reference, created_at FR
         </details>
     <?php endif; ?>
 </section>
+<?php require __DIR__ . '/delivery-chat.php'; ?>
 <section class="panel" aria-labelledby="payment-title">
     <h2 id="payment-title">Payment</h2>
     <dl class="details">

@@ -4,16 +4,14 @@ $items = query($pdo, "SELECT p.product_id, p.title, p.price, p.stock_quantity, p
     FROM cart_items ci JOIN products p ON p.product_id = ci.product_id
     WHERE ci.buyer_id = ? ORDER BY ci.added_date, ci.cart_item_id", [$buyerId])->fetchAll();
 ?>
-<div class="page-heading"><div><p class="market-eyebrow">YOUR FINDS, ALMOST YOURS</p><h1>Your cart</h1></div><a class="quiet-link" href="index.php">Continue exploring →</a></div>
+<div class="page-heading"><h1>Shopping cart</h1><a class="quiet-link" href="index.php">Continue shopping →</a></div>
 <?php if (!$items): ?>
-    <section class="panel empty-state"><span class="empty-symbol" aria-hidden="true">↗</span><h2>A little room for something good.</h2><p>Your cart is waiting for your next find.</p><a class="nav-signup" href="index.php">Explore the marketplace →</a></section>
+    <section class="panel empty-state"><h2>Your cart is empty</h2><p>Add products to your cart to get started.</p><a class="nav-signup" href="index.php">Continue shopping →</a></section>
 <?php else: ?>
     <?php
     $total = query($pdo, 'SELECT SUM(ci.quantity * p.price) FROM cart_items ci
         JOIN products p ON p.product_id = ci.product_id WHERE ci.buyer_id = ?', [$buyerId])->fetchColumn();
-    $savedAddress = query($pdo, "SELECT CONCAT(street, ' ', zip) FROM user_addresses WHERE user_id = ? ORDER BY street, zip LIMIT 1",
-        [$buyerId])->fetchColumn();
-    $selectedMethod = 'bKash';
+    $itemCount = array_sum(array_column($items, 'quantity'));
     ?>
     <div class="checkout-layout">
         <section class="cart-list" aria-label="Cart items">
@@ -50,18 +48,11 @@ $items = query($pdo, "SELECT p.product_id, p.title, p.price, p.stock_quantity, p
             <?php endforeach; ?>
         </section>
         <aside class="panel checkout-summary" aria-labelledby="checkout-title">
-            <h2 id="checkout-title">Make it yours</h2>
-            <div class="order-total"><span>Order total</span><strong><?= money($total) ?></strong></div>
-            <form method="post" action="index.php">
-                <?php csrf_field(); ?>
-                <input type="hidden" name="action" value="checkout">
-                <div class="fields">
-                    <label>Delivery address <textarea name="address" maxlength="255" placeholder="House, street, area and city" required><?= h($savedAddress) ?></textarea></label>
-                </div>
-                <?php require __DIR__ . '/payment-methods.php'; ?>
-                <p class="demo-note">Demo checkout. You’ll choose a sample payment result on the next screen.</p>
-                <button class="wide-button" type="submit">Continue to payment <span aria-hidden="true">→</span></button>
-            </form>
+            <h2 id="checkout-title">Order summary</h2>
+            <p class="subtotal-label">Subtotal (<?= h($itemCount) ?> <?= $itemCount === 1 ? 'item' : 'items' ?>)</p>
+            <p class="purchase-price"><?= money($total) ?></p>
+            <a class="nav-signup wide-button" href="index.php?page=checkout">Proceed to checkout →</a>
+            <p class="demo-note">Review your delivery address and payment method before placing your order.</p>
         </aside>
     </div>
 <?php endif; ?>

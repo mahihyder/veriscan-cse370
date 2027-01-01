@@ -8,6 +8,7 @@ try {
     $currentUser = current_user($pdo);
     $buyerId = $currentUser['user_id'] ?? null;
     $cartCount = $buyerId ? (int) query($pdo, 'SELECT COALESCE(SUM(quantity), 0) FROM cart_items WHERE buyer_id = ?', [$buyerId])->fetchColumn() : 0;
+    $deliveryCount = $buyerId ? (int) query($pdo, 'SELECT COUNT(*) FROM orders WHERE delivery_user_id = ?', [$buyerId])->fetchColumn() : 0;
 } catch (Throwable $error) {
     error_log($error->getMessage());
     http_response_code(503);
@@ -15,7 +16,7 @@ try {
 }
 
 $isStaff = !empty($currentUser['staff_id']) && $_SESSION['mode'] === 'staff';
-if (!$currentUser && ($_SERVER['REQUEST_METHOD'] === 'POST' || in_array($_GET['page'] ?? '', ['cart', 'orders', 'payment'], true))) {
+if (!$currentUser && ($_SERVER['REQUEST_METHOD'] === 'POST' || in_array($_GET['page'] ?? '', ['cart', 'checkout', 'orders', 'payment', 'deliveries'], true))) {
     $_SESSION['after_login'] = 'index.php?page=' . (in_array($_GET['page'] ?? '', ['orders', 'payment'], true) ? 'orders' : 'cart');
     account_redirect('auth.php');
 }
@@ -26,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $page = $_GET['page'] ?? ($isStaff ? 'orders' : 'browse');
 $pages = $isStaff
     ? ['orders' => 'Orders', 'inspections' => 'Inspections', 'staff' => 'Staff']
-    : ['browse' => 'Discover', 'product' => 'Product details', 'cart' => 'Cart', 'orders' => 'My orders', 'payment' => 'Demo payment'];
+    : ['browse' => 'Discover', 'product' => 'Product details', 'cart' => 'Cart', 'checkout' => 'Checkout', 'orders' => 'My orders', 'payment' => 'Demo payment', 'deliveries' => 'Deliveries'];
 if (!is_string($page) || !isset($pages[$page])) {
     http_response_code(404);
     $page = 'missing';
@@ -41,16 +42,18 @@ unset($_SESSION['notice']);
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= h($pages[$page]) ?> | VeriScan</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="app.js" defer></script>
+    <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
+    <script src="app.js?v=<?= filemtime(__DIR__ . '/app.js') ?>" defer></script>
+    <script src="chat.js?v=<?= filemtime(__DIR__ . '/chat.js') ?>" defer></script>
 </head>
 <body>
 <header class="site-header">
     <div class="container header-row">
         <a class="brand" href="index.php">veriscan<span class="logo-dot">.</span></a>
+        <form class="header-search" method="get" action="index.php"><input type="hidden" name="page" value="browse"><label class="sr-only" for="site-search">Search VeriScan</label><input id="site-search" name="q" type="search" maxlength="100" placeholder="Search products on VeriScan" value="<?= h(is_string($_GET['q'] ?? '') ? ($_GET['q'] ?? '') : '') ?>"><button type="submit">Search</button></form>
         <nav aria-label="Main navigation">
             <?php foreach ($pages as $key => $label): ?>
-                <?php if (in_array($key, ['product', 'missing', 'payment'], true)) { continue; } ?>
+                <?php if (in_array($key, ['product', 'missing', 'payment', 'checkout'], true) || ($key === 'deliveries' && !$deliveryCount)) { continue; } ?>
                 <a href="index.php?page=<?= h($key) ?>" <?= ($key === $page || ($key === 'browse' && $page === 'product')) ? 'class="current"' : '' ?>><?= h($label) ?><?php if ($key === 'cart' && $cartCount): ?> <span class="cart-count"><?= $cartCount ?></span><?php endif; ?></a>
             <?php endforeach; ?>
         </nav>

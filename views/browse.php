@@ -19,12 +19,12 @@ $products = query($pdo, "SELECT p.product_id, p.title, p.price, p.stock_quantity
     <div class="page-heading"><div><p class="market-eyebrow">A LITTLE SOMETHING FOR YOU</p><h2><?= $search !== '' ? 'Finds for “' . h($search) . '”' : 'Explore the marketplace' ?></h2></div><span class="muted result-count"><?= count($products) ?> <?= count($products) === 1 ? 'find' : 'finds' ?></span></div>
     <form class="catalog-controls" method="get" action="index.php">
         <input type="hidden" name="page" value="browse">
-        <label class="search-field"><span class="sr-only">Search products</span><input type="search" name="q" value="<?= h($search) ?>" placeholder="What are you looking for?" maxlength="100"></label>
+        <input type="hidden" name="q" value="<?= h($search) ?>">
         <label><span class="sr-only">Category</span><select name="category" aria-label="Category"><option value="0">All categories</option>
             <?php foreach ($categories as $row): ?><option value="<?= h($row['category_id']) ?>" <?= (int) $row['category_id'] === $category ? 'selected' : '' ?>><?= h($row['name']) ?></option><?php endforeach; ?>
         </select></label>
         <label><span class="sr-only">Sort by</span><select name="sort" aria-label="Sort by"><option value="title" <?= $sort === 'title' ? 'selected' : '' ?>>Name A–Z</option><option value="price_asc" <?= $sort === 'price_asc' ? 'selected' : '' ?>>Price, low to high</option><option value="price_desc" <?= $sort === 'price_desc' ? 'selected' : '' ?>>Price, high to low</option></select></label>
-        <button type="submit">Search</button>
+        <button type="submit">Apply filters</button>
     </form>
     <?php if (!$products): ?>
         <div class="panel empty-state"><h2>No finds just yet.</h2><p>Try a different search or explore all categories.</p><a class="quiet-link" href="index.php">Clear filters →</a></div>

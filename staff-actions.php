@@ -14,6 +14,16 @@ switch ($action) {
             $tracking = input('tracking', 60, false);
             $name = input('delivery_name', 100, false);
             $phone = input('delivery_phone', 25, false);
+            $courierId = null;
+            if (($_POST['delivery_user_id'] ?? '') !== '') {
+                $courierId = positive_integer($_POST['delivery_user_id']);
+                $courier = query($pdo, 'SELECT user_id, name FROM users WHERE user_id = ? AND password_hash IS NOT NULL', [$courierId])->fetch();
+                $owner = query($pdo, 'SELECT buyer_id FROM orders WHERE order_id = ?', [$orderId])->fetchColumn();
+                if (!$courier || (int) $owner === $courierId) {
+                    throw new DomainException('Choose a registered courier account different from the buyer.');
+                }
+                $name = $courier['name'];
+            }
             if ($delivery !== 'Pending dispatch' && ($tracking === '' || $name === '' || $phone === '')) {
                 throw new DomainException('Enter the tracking number and delivery contact before dispatching.');
             }
@@ -23,8 +33,8 @@ switch ($action) {
                 default => 'Placed',
             };
             query($pdo, 'UPDATE orders SET delivery_status = ?, order_status = ?, tracking_number = ?,
-                delivery_person_name = ?, delivery_person_phone = ? WHERE order_id = ?',
-                [$delivery, $orderStatus, $tracking ?: null, $name ?: null, $phone ?: null, $orderId]);
+                delivery_person_name = ?, delivery_person_phone = ?, delivery_user_id = ? WHERE order_id = ?',
+                [$delivery, $orderStatus, $tracking ?: null, $name ?: null, $phone ?: null, $courierId, $orderId]);
             redirect_to($returnPage, 'Delivery information updated.');
         }
 

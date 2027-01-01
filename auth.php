@@ -77,8 +77,9 @@ try {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= $signup ? 'Create your account' : 'Welcome back' ?> · VeriScan</title>
-    <link rel="stylesheet" href="auth.css">
-    <script src="auth.js" defer></script>
+    <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
+    <link rel="stylesheet" href="auth.css?v=<?= filemtime(__DIR__ . '/auth.css') ?>">
+    <script src="auth.js?v=<?= filemtime(__DIR__ . '/auth.js') ?>" defer></script>
 </head>
 <body>
 <main class="auth-layout">

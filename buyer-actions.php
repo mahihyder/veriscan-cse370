@@ -14,6 +14,7 @@ $pdo->beginTransaction();
 query($pdo, 'SELECT user_id FROM buyers WHERE user_id = ? FOR UPDATE', [$buyerId]);
 
 if ($action === 'checkout') {
+    $returnPage = '?page=checkout';
     $address = input('address', 255);
     $method = choice('payment_method', PAYMENT_METHODS);
     $items = query($pdo, 'SELECT product_id, quantity FROM cart_items WHERE buyer_id = ? ORDER BY product_id',

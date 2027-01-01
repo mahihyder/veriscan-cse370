@@ -2,7 +2,15 @@
 
 Create an account with a Gmail address and a new VeriScan password at `auth.php?mode=signup`. Returning users sign in at `auth.php`. Registration uses password hashing and creates the account and buyer record in one transaction. Each account has its own cart and order history. Email ownership verification and password recovery are future account features.
 
-For an existing installation, import `migrations/002-accounts.sql` and `migrations/003-demo-payments.sql` in order. For a new installation, `schema.sql` includes the current tables and columns. Existing demo records keep their IDs.
+For an existing installation, import `migrations/002-accounts.sql`, `migrations/003-demo-payments.sql`, and `migrations/004-delivery-chat.sql` in order. For a new installation, `schema.sql` includes the current tables and columns. Existing demo records keep their IDs.
+
+## Shopping and delivery chat
+
+Product pages use a purchase panel for stock, quantity, and Add to cart. The cart has a separate subtotal and **Proceed to checkout** button. Checkout reviews the delivery address, payment method, and items before creating the order and opening the demo payment screen.
+
+To enable delivery chat, register a second VeriScan account for the courier. Staff open an order, expand **Edit delivery**, select the **Courier account**, enter the delivery phone and tracking number, and save **In transit**. The account must belong to someone other than the buyer.
+
+The buyer opens **My orders → the order → Delivery chat**. The courier signs into their assigned account and opens **Deliveries → the order**. For a local two-person demonstration, use separate browser profiles or an incognito window with the same XAMPP site. Both sides can send messages and see replies through automatic refresh every five seconds. Delivered orders retain the conversation as read-only history. Reassigning the order removes the previous courier’s access.
 
 ## Demo payments
 
@@ -29,11 +37,11 @@ For the tables, relationships, and phpMyAdmin queries for all nine features, ope
 
 | Feature | What to show | SQL in the code |
 | --- | --- | --- |
-| 1. Category filtering | On Discover, choose Books and click Search. | `JOIN` products with categories and filter with `WHERE` in `views/browse.php`. |
+| 1. Category filtering | On Discover, choose Books and click Apply filters. | `JOIN` products with categories and filter with `WHERE` in `views/browse.php`. |
 | 2. Product details | Open Database Systems Textbook and show its title, description, and price. | `SELECT` one product by primary key in `views/product.php`. |
 | 3. Shopping cart | Add the textbook from its details page. | `INSERT` into `cart_items` in `buyer-actions.php`. The buyer–product `UNIQUE` constraint keeps one row per product in each cart. |
 | 4. Update cart | Change the textbook quantity to two and click Update. Add the workbook, then remove it. | `UPDATE` changes the quantity and `DELETE` removes the selected cart row. |
-| 5. Order placement | In Cart, confirm the address, select bKash, and place the order. | Inside one transaction, `UPDATE` reduces stock, `INSERT … SELECT` creates the order and line items, and `DELETE` clears the cart. `SUM` calculates the total. |
+| 5. Order placement | In Cart, click Proceed to checkout, confirm the address, select bKash, and place the order. | Inside one transaction, `UPDATE` reduces stock, `INSERT … SELECT` creates the order and line items, and `DELETE` clears the cart. `SUM` calculates the total. |
 | 6. Order tracking | Switch to staff, open the order, and save **In transit** with `VS-DEMO-001`, a delivery name, and a phone. Switch back to buyer and reopen the order. | `UPDATE` saves delivery data. `SELECT` restricts the buyer's order view to that buyer's rows. |
 | 7. Payment management | In checkout, choose bKash, Visa, or Mastercard and complete a demo payment. Show the receipt and attempt history. | `INSERT` records the attempt. `UPDATE` writes the saved result to the order within the same transaction. |
 | 8. Product inspection | As staff, record an inspection as **Needs review**, then edit it to **Passed** and **Verified**. | `INSERT` and `UPDATE` write to `inspections`. `JOIN` displays the associated product and staff member. |
@@ -45,4 +53,4 @@ For the tables, relationships, and phpMyAdmin queries for all nine features, ope
 - `products` references its seller and category. The submission date is stored on the product, on the many side of the submission relationship.
 - The EER depicts an individual product sale. The quantity feature needs multiple units, so this demo treats a product row as a listing with `stock_quantity`. A listing can appear in multiple orders. Each order stores its own quantity and unit price at the time of purchase.
 - Each order stores one payment method and its current status, following the EER's order attributes. The demo adds a reference and update time. It records mock payments locally.
-- Each inspection references the product and the staff member who recorded it. Inventory clearance, payouts, and external delivery chat are outside the nine-feature demo.
+- Each inspection references the product and the staff member who recorded it. Inventory clearance and payouts are outside the nine-feature demo. Delivery chat is an additional local demonstration feature.
