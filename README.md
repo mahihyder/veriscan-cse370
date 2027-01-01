@@ -11,12 +11,14 @@ A marketplace built with PHP, MariaDB, HTML, CSS, and JavaScript. Runs locally w
 | 3 | Shopping cart management | Add from cards or product pages, change quantities, remove items, and calculate totals. | [buyer-actions.php](buyer-actions.php), [views/cart.php](views/cart.php) |
 | 4 | Checkout and order placement | Delivery address, order/item creation, saved prices, inventory reduction, and cart clearing in one transaction. | [buyer-actions.php](buyer-actions.php), [views/checkout.php](views/checkout.php) |
 | 5 | Demo digital payments | Simulated bKash, Visa, and Mastercard payments, decline/retry, references, and payment history. | [payment-actions.php](payment-actions.php), [views/payment.php](views/payment.php) |
-| 6 | Order tracking and courier assignment | Own order history, delivery status, tracking ID, and automatic demo-courier assignment after successful payment. | [views/orders.php](views/orders.php), [payment-actions.php](payment-actions.php), [staff-actions.php](staff-actions.php) |
-| 7 | Delivery messaging | Buyer/assigned-courier conversations, saved messages, suggested messages, and read-only history after delivery. | [chat.php](chat.php), [views/deliveries.php](views/deliveries.php) |
+| 6 | Delivery tracking and courier communication | Own order history, delivery status, tracking ID, automatic demo-courier assignment, and buyer/courier chat with saved conversation history. | [views/orders.php](views/orders.php), [payment-actions.php](payment-actions.php), [staff-actions.php](staff-actions.php), [chat.php](chat.php) |
+| 7 | Product inspection and authenticity verification | Staff record inspections, identify Passed/Failed/Needs review results, record Verified/Unverified/Counterfeit authenticity, and update remarks. History identifies the product, inspector, and inspection date. | [views/inspections.php](views/inspections.php), [staff-actions.php](staff-actions.php) |
 | 8 | Product ratings and reviews | Paid-purchase eligibility, one editable rating/comment per buyer and product, average scores, and review counts. | [review-actions.php](review-actions.php), [views/product-reviews.php](views/product-reviews.php) |
-| 9 | Staff operations | Staff-only product inspections, inspection-result updates, delivery administration, and staff-record editing. | [staff-actions.php](staff-actions.php), [views/inspections.php](views/inspections.php), [views/staff.php](views/staff.php) |
+| 9 | Staff information management | Authorized staff edit staff names, email addresses, and role descriptions. | [views/staff.php](views/staff.php), [staff-actions.php](staff-actions.php) |
 
-These are nine feature groups. Catalog actions, cart actions, and staff operations each include several related functions. Buyers use features 1–8; feature 9 requires a separately authorized staff account. Courier replies use the assigned courier's account.
+These are nine feature groups. Product inspection is a dedicated feature. Delivery tracking, assignment, and chat form one delivery feature. Features 7 and 9 require a separately authorized staff account; buyers use features 1–6 and 8. Courier replies use the assigned courier's account.
+
+Inspection records are stored in `inspections`, with foreign keys to `products` and `staff`. `INSERT` records a new inspection, `UPDATE` changes its findings, and `JOIN` displays the product and inspector in inspection history. Recorded findings are entered by staff; automated authenticity detection and automatic inventory clearance are not implemented.
 
 For CSE370, `schema.sql` defines tables, keys, and constraints; the linked source files contain the SQL that runs each feature. Password hashing, session handling, and screen rendering are handled by PHP/JavaScript.
 
