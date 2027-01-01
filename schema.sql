@@ -178,3 +178,11 @@ CREATE TABLE IF NOT EXISTS delivery_messages (
     FOREIGN KEY (order_id) REFERENCES orders (order_id),
     FOREIGN KEY (sender_id) REFERENCES users (user_id)
 ) ENGINE = InnoDB;
+USE veriscan_demo;
+
+-- Only designated demo courier accounts can receive automatic assignments.
+CREATE TABLE IF NOT EXISTS demo_couriers (
+    user_id INT UNSIGNED PRIMARY KEY,
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    FOREIGN KEY (user_id) REFERENCES users (user_id)
+) ENGINE = InnoDB;

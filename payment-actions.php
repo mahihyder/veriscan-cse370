@@ -11,7 +11,7 @@ $method = choice('payment_method', PAYMENT_METHODS);
 $outcome = choice('outcome', ['Paid', 'Failed']);
 
 $pdo->beginTransaction();
-$order = query($pdo, 'SELECT order_id, total_amount, payment_status FROM orders
+$order = query($pdo, 'SELECT order_id, total_amount, payment_status, delivery_user_id, delivery_status FROM orders
     WHERE order_id = ? AND buyer_id = ? FOR UPDATE', [$orderId, $buyerId])->fetch();
 if (!$order) {
     throw new DomainException('This order is unavailable.');
@@ -31,9 +31,27 @@ query($pdo, 'INSERT INTO payment_attempts (order_id, method, amount, result, ref
 query($pdo, 'UPDATE orders SET payment_method = ?, payment_status = ?, payment_reference = ?,
     payment_updated_at = CURRENT_TIMESTAMP WHERE order_id = ?',
     [$method, $outcome, $outcome === 'Paid' ? $reference : null, $orderId]);
+// Demo dispatch belongs to the same transaction as the successful payment.
+// Keep an existing assignment and never assign the buyer to their own order.
+$assigned = false;
+if ($outcome === 'Paid' && !$order['delivery_user_id'] && $order['delivery_status'] === 'Pending dispatch') {
+    $courier = query($pdo, 'SELECT u.user_id, u.name, u.phone FROM demo_couriers dc
+        JOIN users u ON u.user_id = dc.user_id
+        WHERE dc.enabled = TRUE AND u.password_hash IS NOT NULL AND u.user_id <> ?
+        ORDER BY u.user_id LIMIT 1', [$buyerId])->fetch();
+    if ($courier) {
+        query($pdo, "UPDATE orders SET delivery_user_id = ?, delivery_person_name = ?,
+            delivery_person_phone = ?, delivery_status = 'In transit', order_status = 'Processing',
+            tracking_number = COALESCE(tracking_number, ?) WHERE order_id = ?",
+            [$courier['user_id'], $courier['name'], $courier['phone'], 'VS-DEMO-' . $orderId, $orderId]);
+        $assigned = true;
+    }
+}
 $pdo->commit();
 
 if ($outcome === 'Failed') {
     redirect_to($returnPage, 'Demo payment declined. Your order is saved and you can try again.', true);
 }
-redirect_to('?page=orders&id=' . $orderId, 'Demo payment complete. Your receipt is ready.');
+redirect_to('?page=orders&id=' . $orderId, $assigned
+    ? 'Demo payment complete. Your demo courier is assigned and delivery chat is ready.'
+    : 'Demo payment complete. Your receipt is ready.');

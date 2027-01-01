@@ -2,13 +2,15 @@
 
 Create an account with a Gmail address and a new VeriScan password at `auth.php?mode=signup`. Returning users sign in at `auth.php`. Registration uses password hashing and creates the account and buyer record in one transaction. Each account has its own cart and order history. Email ownership verification and password recovery are future account features.
 
-For an existing installation, import `migrations/002-accounts.sql`, `migrations/003-demo-payments.sql`, and `migrations/004-delivery-chat.sql` in order. For a new installation, `schema.sql` includes the current tables and columns. Existing demo records keep their IDs.
+For an existing installation, import migrations `002-accounts.sql`, `003-demo-payments.sql`, `004-delivery-chat.sql`, and `005-demo-courier-assignment.sql` from the `migrations` folder in order. For a new installation, `schema.sql` includes the current tables and columns. Existing demo records keep their IDs.
 
 ## Shopping and delivery chat
 
 Product pages use a purchase panel for stock, quantity, and Add to cart. The cart has a separate subtotal and **Proceed to checkout** button. Checkout reviews the delivery address, payment method, and items before creating the order and opening the demo payment screen.
 
 To enable delivery chat, register a second VeriScan account for the courier. Staff open an order, expand **Edit delivery**, select the **Courier account**, enter the delivery phone and tracking number, and save **In transit**. The account must belong to someone other than the buyer.
+
+For automatic classroom dispatch, the database administrator designates that registered courier once with `INSERT INTO demo_couriers (user_id) VALUES (COURIER_USER_ID);`, replacing the placeholder with the courier's actual ID. Successful demo payments then assign the first enabled demo courier, set delivery to **In transit**, and generate tracking number `VS-DEMO-ORDER_ID` in the same transaction as the payment. The buyer sees **Chat with your courier** immediately, with no staff access needed. Failed payments keep the order pending. Existing assignments are preserved, and the buyer cannot be their own courier. If no eligible demo courier is enabled, payment still succeeds and delivery awaits assignment. This classroom simulation does not dispatch a real delivery service or generate automated courier replies.
 
 The buyer opens **My orders → the order → Delivery chat**. The courier signs into their assigned account and opens **Deliveries → the order**. For a local two-person demonstration, use separate browser profiles or an incognito window with the same XAMPP site. Both sides can send messages and see replies through automatic refresh every five seconds. Delivered orders retain the conversation as read-only history. Reassigning the order removes the previous courier’s access.
 
