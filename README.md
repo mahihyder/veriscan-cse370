@@ -2,15 +2,23 @@
 
 A marketplace built with PHP, MariaDB, HTML, CSS, and JavaScript. Runs locally with XAMPP.
 
-## Features
+## Nine feature modules
 
-- Gmail-address registration and sign-in with a separate VeriScan password.
-- Product browsing, search, category filtering, and shopping carts.
-- Product star ratings and written reviews from buyers with paid purchases.
-- Catalog cards with average ratings, review counts, and quick add-to-cart buttons.
-- Checkout with simulated bKash, Visa, and Mastercard payments.
-- Order tracking, automatic demo-courier assignment, and delivery chat.
-- Authorized staff tools for orders, inspections, and staff records.
+| # | Feature | Included functionality | Main SQL source |
+| --- | --- | --- | --- |
+| 1 | Account registration and sign-in | Gmail-address registration with a separate VeriScan password, sign-in, sign-out, and account access checks. | [auth.php](auth.php), [account-functions.php](account-functions.php) |
+| 2 | Product catalog and discovery | Product details, keyword search, category filtering, price sorting, and ratings displayed on cards. | [views/browse.php](views/browse.php), [views/product.php](views/product.php) |
+| 3 | Shopping cart management | Add from cards or product pages, change quantities, remove items, and calculate totals. | [buyer-actions.php](buyer-actions.php), [views/cart.php](views/cart.php) |
+| 4 | Checkout and order placement | Delivery address, order/item creation, saved prices, inventory reduction, and cart clearing in one transaction. | [buyer-actions.php](buyer-actions.php), [views/checkout.php](views/checkout.php) |
+| 5 | Demo digital payments | Simulated bKash, Visa, and Mastercard payments, decline/retry, references, and payment history. | [payment-actions.php](payment-actions.php), [views/payment.php](views/payment.php) |
+| 6 | Order tracking and courier assignment | Own order history, delivery status, tracking ID, and automatic demo-courier assignment after successful payment. | [views/orders.php](views/orders.php), [payment-actions.php](payment-actions.php), [staff-actions.php](staff-actions.php) |
+| 7 | Delivery messaging | Buyer/assigned-courier conversations, saved messages, suggested messages, and read-only history after delivery. | [chat.php](chat.php), [views/deliveries.php](views/deliveries.php) |
+| 8 | Product ratings and reviews | Paid-purchase eligibility, one editable rating/comment per buyer and product, average scores, and review counts. | [review-actions.php](review-actions.php), [views/product-reviews.php](views/product-reviews.php) |
+| 9 | Staff operations | Staff-only product inspections, inspection-result updates, delivery administration, and staff-record editing. | [staff-actions.php](staff-actions.php), [views/inspections.php](views/inspections.php), [views/staff.php](views/staff.php) |
+
+These are nine feature groups. Catalog actions, cart actions, and staff operations each include several related functions. Buyers use features 1–8; feature 9 requires a separately authorized staff account. Courier replies use the assigned courier's account.
+
+For CSE370, `schema.sql` defines tables, keys, and constraints; the linked source files contain the SQL that runs each feature. Password hashing, session handling, and screen rendering are handled by PHP/JavaScript.
 
 ## Setup
 
