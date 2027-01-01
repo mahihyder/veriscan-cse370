@@ -1,6 +1,6 @@
 <?php
 $isDelivery = $isDelivery ?? false;
-$lines = query($pdo, 'SELECT p.title, oi.quantity, oi.unit_price, oi.quantity * oi.unit_price AS line_total
+$lines = query($pdo, 'SELECT p.product_id, p.title, oi.quantity, oi.unit_price, oi.quantity * oi.unit_price AS line_total
     FROM order_items oi JOIN products p ON p.product_id = oi.product_id WHERE oi.order_id = ? ORDER BY oi.order_item_id',
     [$order['order_id']])->fetchAll();
 $attempts = query($pdo, 'SELECT method, amount, result, reference, created_at FROM payment_attempts
@@ -93,7 +93,18 @@ $attempts = query($pdo, 'SELECT method, amount, result, reference, created_at FR
             <thead><tr><th scope="col">Product</th><th scope="col">Quantity</th><th scope="col">Unit price</th><th scope="col" class="numeric">Line total</th></tr></thead>
             <tbody>
                 <?php foreach ($lines as $line): ?>
-                    <tr><th scope="row"><?= h($line['title']) ?></th><td><?= h($line['quantity']) ?></td><td><?= money($line['unit_price']) ?></td><td class="numeric"><?= money($line['line_total']) ?></td></tr>
+                    <tr>
+                        <th scope="row">
+                            <?php if ($isStaff): ?>
+                                <?= h($line['title']) ?>
+                            <?php else: ?>
+                                <a href="index.php?page=product&amp;id=<?= h($line['product_id']) ?>#reviews"><?= h($line['title']) ?></a>
+                            <?php endif; ?>
+                        </th>
+                        <td><?= h($line['quantity']) ?></td>
+                        <td><?= money($line['unit_price']) ?></td>
+                        <td class="numeric"><?= money($line['line_total']) ?></td>
+                    </tr>
                 <?php endforeach; ?>
             </tbody>
         </table>

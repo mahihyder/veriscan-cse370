@@ -1,12 +1,16 @@
 <?php
 
 $returnPage = '?page=cart';
-if (!in_array($action, ['cart_add', 'cart_update', 'cart_remove', 'checkout', 'payment_demo'], true)) {
+if (!in_array($action, ['cart_add', 'cart_update', 'cart_remove', 'checkout', 'payment_demo', 'review_save'], true)) {
     throw new DomainException('This action is unavailable in buyer view.');
 }
 
 if ($action === 'payment_demo') {
     require __DIR__ . '/payment-actions.php';
+}
+
+if ($action === 'review_save') {
+    require __DIR__ . '/review-actions.php';
 }
 
 // Serialize changes to the same buyer's cart, including checkout from another tab.

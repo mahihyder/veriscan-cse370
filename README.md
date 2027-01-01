@@ -6,6 +6,7 @@ A marketplace built with PHP, MariaDB, HTML, CSS, and JavaScript. Runs locally w
 
 - Gmail-address registration and sign-in with a separate VeriScan password.
 - Product browsing, search, category filtering, and shopping carts.
+- Product star ratings and written reviews from buyers with paid purchases.
 - Checkout with simulated bKash, Visa, and Mastercard payments.
 - Order tracking, automatic demo-courier assignment, and delivery chat.
 - Authorized staff tools for orders, inspections, and staff records.
@@ -31,6 +32,10 @@ INSERT INTO demo_couriers (user_id) VALUES (COURIER_USER_ID);
 Replace `COURIER_USER_ID` with the registered courier's ID. Successful demo payments automatically assign an enabled courier and start delivery chat. Open the courier account in a separate browser profile to reply through **Deliveries**. Buyers use **My orders → Chat with your courier**. Delivered conversations become read-only.
 
 Staff access is assigned separately through `staff_accounts`. Buyers do not need staff access.
+
+## Product reviews
+
+Open a product and scroll to **Ratings & reviews**. After paying for that item, choose 1–5 stars, write a comment, and publish it. Each buyer has one editable review per product. Average ratings and the latest 20 reviews are visible to everyone. Existing installations need `migrations/006-product-reviews.sql`.
 
 ## Project structure
 

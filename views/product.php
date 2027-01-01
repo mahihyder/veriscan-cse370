@@ -37,4 +37,5 @@ $product = query($pdo, "SELECT p.product_id, p.title, p.description, p.price, p.
             <div class="product-payment-info"><span>Demo payment options</span><span class="method-names">bKash · Visa · Mastercard</span></div>
         </aside>
     </article>
+    <?php require __DIR__ . '/product-reviews.php'; ?>
 <?php endif; ?>
