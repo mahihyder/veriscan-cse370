@@ -24,7 +24,13 @@ For CSE370, `schema.sql` defines tables, keys, and constraints; the linked sourc
 
 ## Setup
 
-For the classroom demonstration, open [the SQL for features 7, 8, and 9](VeriScan-Features-7-8-9.sql). Copy one labeled step at a time into phpMyAdmin's SQL tab. This demonstration file is separate from the database setup scripts below.
+Classroom SQL demonstrations:
+
+- [Features 1, 2, and 3](VeriScan-Features-1-2-3.sql): accounts, product discovery, and cart management.
+- [Features 4, 5, and 6](VeriScan-Features-4-5-6.sql): checkout, demo payments, and delivery tracking/chat.
+- [Features 7, 8, and 9](VeriScan-Features-7-8-9.sql): inspections, reviews, and staff information.
+
+Copy one labeled step at a time into phpMyAdmin's SQL tab. Run complete transaction blocks together. Write examples in the first two files roll back by default; the features 7–9 file saves its writes and includes staff-restoration queries. These demonstration files are separate from the database setup scripts below.
 
 1. Clone or copy the project into `C:\xampp\htdocs\veriscan`.
 2. Start Apache and MySQL in XAMPP.
