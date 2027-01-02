@@ -24,6 +24,8 @@ For CSE370, `schema.sql` defines tables, keys, and constraints; the linked sourc
 
 ## Setup
 
+For the classroom demonstration, open [the SQL for features 7, 8, and 9](VeriScan-Features-7-8-9.sql). Copy one labeled step at a time into phpMyAdmin's SQL tab. This demonstration file is separate from the database setup scripts below.
+
 1. Clone or copy the project into `C:\xampp\htdocs\veriscan`.
 2. Start Apache and MySQL in XAMPP.
 3. In phpMyAdmin, import `schema.sql`, then `seed.sql` into `veriscan_demo`.
