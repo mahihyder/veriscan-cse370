@@ -54,7 +54,7 @@ Staff access is assigned separately through `staff_accounts`. Buyers do not need
 
 ## Payments
 
-Checkout offers **bKash, Nagad, Visa, Mastercard, and Cash on delivery**. Digital methods use the existing classroom success/decline simulation and payment-attempt history. Cash orders skip online payment, reserve stock, and dispatch to an available demo courier immediately. Their payment remains **Pending** until authorized staff record collection through the existing payment tools. Buyers cannot mark cash orders paid from the online payment screen. Payment status and delivery status are separate.
+Checkout and the unpaid-order confirmation screen offer **bKash, Nagad, Visa, Mastercard, and Cash on delivery**. The method selected at checkout stays selected on confirmation. Before payment, buyers can switch to cash there; the button changes to **Confirm cash on delivery** and the decline button is hidden. Digital methods use the classroom success/decline simulation and payment-attempt history. Cash orders skip online payment, reserve stock, and dispatch to an available demo courier immediately. Their payment remains **Pending** until authorized staff record collection through the existing payment tools. Confirmed cash orders cannot be marked paid by submitting a digital payment form. Payment status and delivery status are separate.
 
 ## Product reviews
 

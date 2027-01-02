@@ -18,8 +18,8 @@ $order = query($pdo, 'SELECT order_id, total_amount, payment_method, payment_sta
     </section>
 <?php else: ?>
     <?php
-    $availableMethods = DIGITAL_PAYMENT_METHODS;
-    $selectedMethod = in_array($order['payment_method'], DIGITAL_PAYMENT_METHODS, true) ? $order['payment_method'] : 'bKash';
+    $availableMethods = PAYMENT_METHODS;
+    $selectedMethod = in_array($order['payment_method'], PAYMENT_METHODS, true) ? $order['payment_method'] : 'bKash';
     $attemptToken = bin2hex(random_bytes(32));
     $_SESSION['payment_tokens'][$attemptToken] = (int) $orderId;
     if (count($_SESSION['payment_tokens']) > 20) {
@@ -30,16 +30,16 @@ $order = query($pdo, 'SELECT order_id, total_amount, payment_method, payment_sta
     <section class="panel payment-review">
         <p class="market-eyebrow">LOCAL DEMO CHECKOUT</p>
         <h1>Confirm your payment</h1>
-        <p class="muted">Complete a sample payment for order #<?= h($orderId) ?>.</p>
-        <form method="post" action="index.php">
+        <p class="muted">Confirm your payment choice for order #<?= h($orderId) ?>. You can switch to cash on delivery here.</p>
+        <form method="post" action="index.php" data-payment-form>
             <?php csrf_field(); ?>
             <input type="hidden" name="action" value="payment_demo">
             <input type="hidden" name="order_id" value="<?= h($orderId) ?>">
             <input type="hidden" name="attempt_token" value="<?= h($attemptToken) ?>">
             <?php require __DIR__ . '/payment-methods.php'; ?>
-            <p class="demo-note">Classroom simulation. This records a demo result without charging money or asking for card details.</p>
-            <button class="wide-button" name="outcome" value="Paid" type="submit">Complete demo payment <span aria-hidden="true"><?= money($order['total_amount']) ?></span></button>
-            <button class="text-button" name="outcome" value="Failed" type="submit">Simulate a declined payment</button>
+            <p class="demo-note" data-payment-note>Digital methods record a classroom demo result. Cash on delivery is paid when the order arrives.</p>
+            <button class="wide-button" name="outcome" value="Paid" type="submit" data-payment-confirm><span data-payment-label>Confirm payment choice</span><span aria-hidden="true"><?= money($order['total_amount']) ?></span></button>
+            <button class="text-button" name="outcome" value="Failed" type="submit" data-payment-decline>Simulate a declined payment</button>
         </form>
     </section>
     <aside class="panel checkout-summary"><h2>Payment summary</h2><p>Order #<?= h($orderId) ?></p><div class="order-total"><span>Total to pay</span><strong><?= money($order['total_amount']) ?></strong></div><p class="summary-note">Your order is saved. A successful demo payment adds a receipt to your order history.</p></aside>
