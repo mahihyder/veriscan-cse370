@@ -10,8 +10,8 @@ A marketplace built with PHP, MariaDB, HTML, CSS, and JavaScript. Runs locally w
 | 2 | Product catalog and discovery | Product details, keyword search, category filtering, price sorting, and ratings displayed on cards. | [views/browse.php](views/browse.php), [views/product.php](views/product.php) |
 | 3 | Shopping cart management | Add from cards or product pages, change quantities, remove items, and calculate totals. | [buyer-actions.php](buyer-actions.php), [views/cart.php](views/cart.php) |
 | 4 | Checkout and order placement | Delivery address, order/item creation, saved prices, inventory reduction, and cart clearing in one transaction. | [buyer-actions.php](buyer-actions.php), [views/checkout.php](views/checkout.php) |
-| 5 | Demo digital payments | Simulated bKash, Visa, and Mastercard payments, decline/retry, references, and payment history. | [payment-actions.php](payment-actions.php), [views/payment.php](views/payment.php) |
-| 6 | Delivery tracking and courier communication | Own order history, delivery status, tracking ID, automatic demo-courier assignment, and buyer/courier chat with saved conversation history. | [views/orders.php](views/orders.php), [payment-actions.php](payment-actions.php), [staff-actions.php](staff-actions.php), [chat.php](chat.php) |
+| 5 | Payment management | Simulated bKash, Nagad, Visa, and Mastercard payments, plus cash on delivery with payment pending until collection. | [payment-actions.php](payment-actions.php), [buyer-actions.php](buyer-actions.php), [views/payment.php](views/payment.php) |
+| 6 | Delivery tracking and courier communication | Own order history, delivery status, tracking ID, automatic demo-courier assignment, and buyer/courier chat with saved conversation history. | [views/orders.php](views/orders.php), [common.php](common.php), [staff-actions.php](staff-actions.php), [chat.php](chat.php) |
 | 7 | Product inspection and authenticity verification | Staff record inspections, identify Passed/Failed/Needs review results, record Verified/Unverified/Counterfeit authenticity, and update remarks. History identifies the product, inspector, and inspection date. | [views/inspections.php](views/inspections.php), [staff-actions.php](staff-actions.php) |
 | 8 | Product ratings and reviews | Paid-purchase eligibility, one editable rating/comment per buyer and product, average scores, and review counts. | [review-actions.php](review-actions.php), [views/product-reviews.php](views/product-reviews.php) |
 | 9 | Staff information management | Authorized staff edit staff names, email addresses, and role descriptions. | [views/staff.php](views/staff.php), [staff-actions.php](staff-actions.php) |
@@ -38,7 +38,7 @@ Copy one labeled step at a time into phpMyAdmin's SQL tab. Run complete transact
 4. Update `database.php` if your database credentials differ from the XAMPP defaults.
 5. Open [localhost/veriscan](http://localhost/veriscan/) and create an account.
 
-For existing installations, apply the numbered files in `migrations/` in order. New installations use `schema.sql`, which includes the current schema.
+For existing installations, apply only new files in `migrations/` in order; do not rerun previously applied migrations. New installations use `schema.sql`, which includes the current schema. Existing setups need `migrations/007-payment-options.sql` for Nagad payment attempts and cash-on-delivery orders.
 
 ## Demo delivery
 
@@ -48,9 +48,13 @@ Register a separate courier account. In phpMyAdmin, designate its actual user ID
 INSERT INTO demo_couriers (user_id) VALUES (COURIER_USER_ID);
 ```
 
-Replace `COURIER_USER_ID` with the registered courier's ID. Successful demo payments automatically assign an enabled courier and start delivery chat. Open the courier account in a separate browser profile to reply through **Deliveries**. Buyers use **My orders → Chat with your courier**. Delivered conversations become read-only.
+Replace `COURIER_USER_ID` with the registered courier's ID. Successful digital demo payments and confirmed cash-on-delivery orders automatically assign an enabled courier and start delivery chat. Open the courier account in a separate browser profile to reply through **Deliveries**. Buyers use **My orders → Chat with your courier**. Delivered conversations become read-only.
 
 Staff access is assigned separately through `staff_accounts`. Buyers do not need staff access.
+
+## Payments
+
+Checkout offers **bKash, Nagad, Visa, Mastercard, and Cash on delivery**. Digital methods use the existing classroom success/decline simulation and payment-attempt history. Cash orders skip online payment, reserve stock, and dispatch to an available demo courier immediately. Their payment remains **Pending** until authorized staff record collection through the existing payment tools. Buyers cannot mark cash orders paid from the online payment screen. Payment status and delivery status are separate.
 
 ## Product reviews
 

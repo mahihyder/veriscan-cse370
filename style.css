@@ -504,3 +504,19 @@ button:disabled { cursor: default; opacity: .6; }
         font-size: 11px;
     }
 }
+
+.payment-mark.nagad {
+    color: #dc5627;
+}
+.payment-mark.cash-on-delivery {
+    color: #39735a;
+    font-size: 17px;
+}
+.payment-option {
+    text-align: center;
+}
+@media (max-width: 600px) {
+    .payment-methods {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

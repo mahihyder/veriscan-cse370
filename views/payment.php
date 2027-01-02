@@ -9,9 +9,17 @@ $order = query($pdo, 'SELECT order_id, total_amount, payment_method, payment_sta
     <h1>Order unavailable</h1>
 <?php elseif ($order['payment_status'] === 'Paid'): ?>
     <section class="panel payment-box"><span class="status-pill paid">Paid</span><h1>You’re all set.</h1><p>This order already has a saved payment.</p><a class="nav-signup" href="index.php?page=orders&amp;id=<?= h($orderId) ?>">View receipt →</a></section>
+<?php elseif ($order['payment_method'] === 'Cash on delivery'): ?>
+    <section class="panel payment-box">
+        <span class="status-pill">Cash on delivery</span>
+        <h1>Pay when your order arrives</h1>
+        <p>Amount due: <?= money($order['total_amount']) ?>. Payment stays Pending until cash collection is recorded by staff.</p>
+        <a class="nav-signup" href="index.php?page=orders&amp;id=<?= h($orderId) ?>">Track your order →</a>
+    </section>
 <?php else: ?>
     <?php
-    $selectedMethod = in_array($order['payment_method'], PAYMENT_METHODS, true) ? $order['payment_method'] : 'bKash';
+    $availableMethods = DIGITAL_PAYMENT_METHODS;
+    $selectedMethod = in_array($order['payment_method'], DIGITAL_PAYMENT_METHODS, true) ? $order['payment_method'] : 'bKash';
     $attemptToken = bin2hex(random_bytes(32));
     $_SESSION['payment_tokens'][$attemptToken] = (int) $orderId;
     if (count($_SESSION['payment_tokens']) > 20) {

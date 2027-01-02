@@ -49,6 +49,13 @@ if ($action === 'checkout') {
         FROM cart_items ci JOIN products p ON p.product_id = ci.product_id
         WHERE ci.buyer_id = ?', [$orderId, $buyerId]);
     query($pdo, 'DELETE FROM cart_items WHERE buyer_id = ?', [$buyerId]);
+    if ($method === 'Cash on delivery') {
+        $assigned = assign_demo_courier($pdo, (int) $orderId, (int) $buyerId);
+        $pdo->commit();
+        redirect_to('?page=orders&id=' . $orderId, $assigned
+            ? 'Cash on delivery order confirmed. Your demo courier is assigned. Pay cash on arrival.'
+            : 'Cash on delivery order confirmed. Pay cash on arrival; courier assignment is pending.');
+    }
     $pdo->commit();
     redirect_to('?page=payment&id=' . $orderId, 'Your order is saved. Complete your demo payment below.');
 }

@@ -91,9 +91,9 @@ SELECT product_id, stock_quantity FROM products WHERE product_id = 3;
 ROLLBACK;
 
 -- ============================================================
--- FEATURE 5 - DEMO DIGITAL PAYMENTS
+-- FEATURE 5 - PAYMENT MANAGEMENT
 -- Sources: payment-actions.php and views/payment.php.
--- These are local bKash/Visa/Mastercard simulations; no money is charged.
+-- Digital methods: bKash, Nagad, Visa, Mastercard; all are local simulations.
 -- ============================================================
 USE veriscan_demo;
 
@@ -107,7 +107,7 @@ ORDER BY o.order_id DESC, pa.payment_attempt_id DESC;
 
 -- 5B. Demonstrate a declined attempt followed by a successful retry.
 -- Use an isolated temporary order so existing orders are untouched.
--- Change bKash below to Visa or Mastercard to rehearse the other methods.
+-- Change bKash below to Nagad, Visa or Mastercard for the other digital methods.
 -- Stock reservation belongs to checkout (feature 4).
 -- Run the WHOLE block together.
 START TRANSACTION;
@@ -165,9 +165,16 @@ ORDER BY payment_attempt_id;
 -- Feature 6 below shows that assignment and messaging SQL separately.
 ROLLBACK;
 
+-- 5C. View cash orders: payment stays Pending until collection is recorded.
+-- A cash order skips online payment_attempts and can still be In transit.
+SELECT order_id, payment_method, payment_status, delivery_status, total_amount
+FROM orders
+WHERE buyer_id = 3 AND payment_method = 'Cash on delivery'
+ORDER BY order_id DESC;
+
 -- ============================================================
 -- FEATURE 6 - DELIVERY TRACKING AND COURIER COMMUNICATION
--- Sources: views/orders.php, payment-actions.php, staff-actions.php, chat.php.
+-- Sources: views/orders.php, common.php, staff-actions.php, chat.php.
 -- ============================================================
 USE veriscan_demo;
 
@@ -189,6 +196,7 @@ ORDER BY m.message_id;
 -- 6B. Rehearse assignment, two-way chat and delivery completion.
 -- A temporary paid order isolates this example from actual deliveries.
 -- An enabled registered demo courier must already exist.
+-- Cash orders use the same assignment logic while their payment stays Pending.
 -- Run the WHOLE block together.
 START TRANSACTION;
 
@@ -219,7 +227,7 @@ SET o.delivery_user_id = u.user_id,
     o.order_status = 'Processing',
     o.tracking_number = CONCAT('VS-SQL-', o.order_id)
 WHERE o.order_id = @delivery_order_id
-  AND o.buyer_id = 3 AND o.payment_status = 'Paid'
+  AND o.buyer_id = 3 AND (o.payment_status = 'Paid' OR o.payment_method = 'Cash on delivery')
   AND o.delivery_user_id IS NULL;
 
 SELECT order_id, delivery_user_id, delivery_person_name, delivery_status, tracking_number

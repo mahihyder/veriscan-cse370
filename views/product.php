@@ -34,7 +34,7 @@ $product = query($pdo, "SELECT p.product_id, p.title, p.description, p.price, p.
                 </form>
             <?php endif; ?>
             <a class="view-cart-button" href="index.php?page=cart">View your cart</a>
-            <div class="product-payment-info"><span>Demo payment options</span><span class="method-names">bKash · Visa · Mastercard</span></div>
+            <div class="product-payment-info"><span>Payment options</span><span class="method-names">bKash · Nagad · Visa · Mastercard · Cash on delivery</span></div>
         </aside>
     </article>
     <?php require __DIR__ . '/product-reviews.php'; ?>

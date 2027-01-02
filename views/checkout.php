@@ -32,7 +32,7 @@ $selectedMethod = 'bKash';
             <section class="panel checkout-section">
                 <h2><span class="step-number">2</span> Payment method</h2>
                 <?php require __DIR__ . '/payment-methods.php'; ?>
-                <p class="demo-note">Classroom demo checkout. The next screen lets you complete or decline a sample payment.</p>
+                <p class="demo-note">Choose cash to pay on arrival. Digital methods open a classroom demo payment screen.</p>
             </section>
             <section class="panel checkout-section">
                 <h2><span class="step-number">3</span> Review your items</h2>

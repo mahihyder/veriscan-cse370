@@ -139,7 +139,7 @@ USE veriscan_demo;
 
 -- Retain older payment values so existing classroom orders remain readable.
 ALTER TABLE orders MODIFY COLUMN payment_method
-    ENUM('bKash', 'Nagad', 'Rocket', 'Card', 'Bank transfer', 'Visa', 'Mastercard') NOT NULL;
+    ENUM('bKash', 'Nagad', 'Rocket', 'Card', 'Bank transfer', 'Visa', 'Mastercard', 'Cash on delivery') NOT NULL;
 
 CREATE TABLE IF NOT EXISTS payment_attempts (
     payment_attempt_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -200,3 +200,12 @@ CREATE TABLE IF NOT EXISTS product_reviews (
     FOREIGN KEY (product_id) REFERENCES products (product_id),
     FOREIGN KEY (buyer_id) REFERENCES buyers (user_id)
 ) ENGINE = InnoDB;
+USE veriscan_demo;
+
+-- Keep legacy values so existing classroom orders remain readable.
+ALTER TABLE orders MODIFY COLUMN payment_method
+    ENUM('bKash', 'Nagad', 'Rocket', 'Card', 'Bank transfer', 'Visa', 'Mastercard', 'Cash on delivery') NOT NULL;
+
+-- Cash orders have no online attempt; they remain Pending until collection.
+ALTER TABLE payment_attempts MODIFY COLUMN method
+    ENUM('bKash', 'Visa', 'Mastercard', 'Nagad') NOT NULL;

@@ -9,7 +9,10 @@ $attempts = query($pdo, 'SELECT method, amount, result, reference, created_at FR
 <div class="order-overview panel">
     <div><p class="market-eyebrow">PLACED <?= h(substr($order['order_date'], 0, 10)) ?></p><p class="overview-total"><?= money($order['total_amount']) ?></p><span class="status-pill <?= strtolower(h($order['payment_status'])) ?>"><?= h($order['payment_status']) ?></span></div>
     <div class="overview-action">
-        <?php if (!$isStaff && !$isDelivery && $order['payment_status'] !== 'Paid'): ?>
+        <?php if ($order['payment_method'] === 'Cash on delivery' && $order['payment_status'] !== 'Paid'): ?>
+            <p class="receipt-title">Pay cash on arrival</p>
+            <p class="muted"><?= money($order['total_amount']) ?> due on delivery. Payment pending.</p>
+        <?php elseif (!$isStaff && !$isDelivery && $order['payment_status'] !== 'Paid'): ?>
             <p>Complete the demo checkout for your saved order.</p><a class="nav-signup" href="index.php?page=payment&amp;id=<?= h($order['order_id']) ?>"><?= $order['payment_status'] === 'Failed' ? 'Try payment again' : 'Complete payment' ?> →</a>
         <?php elseif ($order['payment_status'] === 'Paid'): ?>
             <p class="receipt-title"><?= $attempts ? 'Demo payment recorded' : 'Payment recorded' ?></p><p class="muted">Reference <?= h($order['payment_reference'] ?? 'Awaiting reference') ?></p>

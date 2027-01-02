@@ -21,7 +21,8 @@ $_SESSION['last_active'] = time();
 $_SESSION['mode'] ??= 'buyer';
 $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
 
-const PAYMENT_METHODS = ['bKash', 'Visa', 'Mastercard'];
+const DIGITAL_PAYMENT_METHODS = ['bKash', 'Nagad', 'Visa', 'Mastercard'];
+const PAYMENT_METHODS = [...DIGITAL_PAYMENT_METHODS, 'Cash on delivery'];
 const PAYMENT_STATUSES = ['Pending', 'Paid', 'Failed'];
 const DELIVERY_STATUSES = ['Pending dispatch', 'In transit', 'Delivered'];
 const INSPECTION_RESULTS = ['Passed', 'Failed', 'Needs review'];
@@ -116,4 +117,24 @@ function redirect_to(string $route, string $message = '', bool $error = false): 
     }
     header('Location: index.php' . $route, true, 303);
     exit;
+}
+
+// Both paid digital orders and confirmed cash orders can start demo delivery.
+// Call inside the order/payment transaction so dispatch is saved atomically.
+function assign_demo_courier(PDO $pdo, int $orderId, int $buyerId): bool
+{
+    $courier = query($pdo, 'SELECT u.user_id, u.name, u.phone FROM demo_couriers dc
+        JOIN users u ON u.user_id = dc.user_id
+        WHERE dc.enabled = TRUE AND u.password_hash IS NOT NULL AND u.user_id <> ?
+        ORDER BY u.user_id LIMIT 1', [$buyerId])->fetch();
+    if (!$courier) {
+        return false;
+    }
+    $updated = query($pdo, "UPDATE orders SET delivery_user_id = ?, delivery_person_name = ?,
+        delivery_person_phone = ?, delivery_status = 'In transit', order_status = 'Processing',
+        tracking_number = COALESCE(tracking_number, ?) WHERE order_id = ? AND buyer_id = ?
+        AND delivery_user_id IS NULL AND delivery_status = 'Pending dispatch'
+        AND (payment_status = 'Paid' OR payment_method = 'Cash on delivery')",
+        [$courier['user_id'], $courier['name'], $courier['phone'], 'VS-DEMO-' . $orderId, $orderId, $buyerId]);
+    return $updated->rowCount() === 1;
 }
